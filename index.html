@@ -1825,11 +1825,16 @@
       state.items.forEach(item => { item.qty = 0; });
       state.supplierOrderStatus = {};
       state.selectedSupplier = null;
+      state.selectedLocation = state.locations[0] || '';
       saveState();
       closeModal();
       updateOrdersBadge();
       if (state.activeTab === 'count') renderCountView();
       if (state.activeTab === 'orders') renderOrdersView();
+      const navList = document.getElementById('locations-nav-list');
+      if (navList) {
+        navList.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+      }
       showToast('Started new count — all quantities reset to 0', 'success');
     }
 
