@@ -2,70 +2,59 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0B0C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Barraco's Order" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>Barraco's Daily Purchasing</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Barraco's Prep" />
+  <title>Barraco's — Daily Kitchen Purchasing &amp; Orders</title>
+
+  <!-- Inline SVG App Icons (Favicon & Apple Touch Icon) -->
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%230B0B0C'/%3E%3Ctext x='64' y='84' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='78' fill='%23C82333'%3EB%3C/text%3E%3Crect x='26' y='96' width='76' height='10' rx='5' fill='%2315803D'/%3E%3C/svg%3E" />
+  <link id="apple-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230B0B0C'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='110' fill='%23C82333'%3EB%3C/text%3E%3Crect x='36' y='136' width='108' height='14' rx='7' fill='%2315803D'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            barraco: {
-              black: '#0B0B0C',
-              dark: '#161618',
-              crimson: '#C82333',
-              crimsonDark: '#A31B28',
-              green: '#15803D',
-              greenBright: '#16A34A'
-            }
-          }
-        }
-      }
-    };
-  </script>
+
+  <!-- Inter & Playfair/Georgia Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     html, body {
       height: 100%;
-      margin: 0;
-      padding: 0;
+      height: 100dvh;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 100vw;
       overflow-x: hidden;
-      background-color: #F1F5F9;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
+      overscroll-behavior-y: contain;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
     }
-    .safe-top {
-      padding-top: env(safe-area-inset-top, 0px);
+
+    /* Eliminate 300ms tap delay & accidental double-tap zoom in kitchen environments */
+    button, [role="button"], label[for], input, select {
+      touch-action: manipulation;
     }
-    .safe-bottom {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    /* Hide scrollbars cleanly on horizontal location pills */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+
+    /* Dedicated drag handle: disable browser pan/scroll only on the grip handle */
     .drag-handle {
       touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
+      cursor: grab;
     }
-    .item-card-dragging {
-      opacity: 0.35;
-      border-style: dashed !important;
-      border-color: #C82333 !important;
-      background-color: #FEF2F2 !important;
+    .drag-handle:active {
+      cursor: grabbing;
     }
+
+    /* Hide default number input spinners for clean kitchen keypad entry */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -74,1508 +63,663 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+
+    /* Clean subtle scrollbars */
+    .pane-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .pane-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .pane-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
-<body class="flex flex-col h-full text-slate-900 select-none">
+<body class="flex flex-col select-none">
 
-  <!-- TOP HEADER WITH BARRACO'S VECTOR BRAND LOCKUP & 3-TAB BAR -->
-  <header class="bg-[#0B0B0C] text-white shrink-0 shadow-md z-30 safe-top overflow-x-hidden">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-2 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <!-- Brand Lockup -->
-      <div class="flex items-center justify-between min-w-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <!-- Custom Vector Barraco's Lockup -->
-          <svg class="h-9 sm:h-11 w-auto shrink-0" viewBox="0 0 360 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Barraco's Ristorante, Pizzeria and Catering">
-            <!-- Dropped-baseline B -->
-            <text x="4" y="62" fill="#C82333" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="66" letter-spacing="-1">B</text>
-            <!-- ARRACO' -->
-            <text x="49" y="52" fill="#C82333" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="47" letter-spacing="1.5">ARRACO'</text>
-            <!-- Dropped-baseline S -->
-            <text x="294" y="62" fill="#C82333" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="66">S</text>
-            <!-- Rounded Italian Green Bar -->
-            <rect x="52" y="57" width="238" height="7.5" rx="3.75" fill="#16A34A" />
-            <!-- White Subtitle -->
-            <text x="52" y="81" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" letter-spacing="0.4">Ristorante, Pizzeria and Catering</text>
+  <!-- ===================================================================== -->
+  <!-- BRANDED HEADER (BARRACO'S BLACK, CRIMSON & ITALIAN GREEN)             -->
+  <!-- ===================================================================== -->
+  <header class="bg-[#0B0B0C] text-white shadow-lg z-30 shrink-0 relative w-full overflow-x-hidden">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 sm:py-0 sm:h-[74px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+
+      <!-- Left: Barraco's Vector Logo Lockup + Mobile Reset Trigger -->
+      <div class="w-full sm:w-auto flex items-center justify-between gap-2 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Custom Inline SVG Logo Lockup matching Barraco's visual identity -->
+          <svg
+            class="h-9 sm:h-12 w-auto max-w-[185px] sm:max-w-[235px] shrink-0"
+            viewBox="0 0 360 86"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="Barraco's Ristorante, Pizzeria and Catering"
+          >
+            <!-- Dropped-baseline enlarged 'B' -->
+            <text
+              x="4"
+              y="62"
+              fill="#C82333"
+              font-family="Georgia, 'Times New Roman', serif"
+              font-weight="900"
+              font-size="64"
+              letter-spacing="-1"
+            >B</text>
+            <!-- Core wordmark 'ARRACO'' -->
+            <text
+              x="47"
+              y="52"
+              fill="#C82333"
+              font-family="Georgia, 'Times New Roman', serif"
+              font-weight="900"
+              font-size="47"
+              letter-spacing="1.5"
+            >ARRACO’</text>
+            <!-- Dropped-baseline enlarged 'S' -->
+            <text
+              x="306"
+              y="62"
+              fill="#C82333"
+              font-family="Georgia, 'Times New Roman', serif"
+              font-weight="900"
+              font-size="64"
+            >S</text>
+            <!-- Rounded Italian Green bar beneath ARRACO' -->
+            <rect x="50" y="57" width="252" height="6.5" rx="3.25" fill="#15803D" />
+            <!-- White serif tagline -->
+            <text
+              x="176"
+              y="79"
+              text-anchor="middle"
+              fill="#FFFFFF"
+              font-family="Georgia, 'Times New Roman', serif"
+              font-size="14.5"
+              letter-spacing="0.4"
+            >Ristorante, Pizzeria and Catering</text>
           </svg>
         </div>
-        <div class="flex items-center gap-2 sm:hidden">
-          <span id="header-badge-mobile" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">0 items</span>
-        </div>
+
+        <!-- Mobile-only compact Start New Count button -->
+        <button
+          type="button"
+          onclick="openConfirmResetModal()"
+          class="sm:hidden min-h-[38px] px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 shrink-0"
+          title="Start New Count"
+        >
+          <svg class="w-3.5 h-3.5 text-[#C82333]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>New Count</span>
+        </button>
       </div>
 
-      <!-- Equal-Width 3-Tab Navigation (Guaranteed visible in 360px portrait) -->
-      <nav class="grid grid-cols-3 gap-1.5 w-full sm:w-auto sm:min-w-[360px] bg-white/10 p-1 rounded-xl" role="tablist">
-        <button id="tab-btn-count" onclick="switchTab('count')" role="tab" aria-selected="true"
-          class="min-h-[44px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-[#C82333] text-white shadow">
-          <span>Daily Count</span>
-          <span id="badge-count-tab" class="px-1.5 py-0.5 text-[11px] rounded-full bg-black/30 text-white">0</span>
+      <!-- Center/Right: Primary 3-Tab Navigation (Full-width equal flex on portrait mobile) -->
+      <nav
+        class="w-full sm:w-auto flex-1 sm:flex-initial min-w-0 flex items-stretch bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1"
+        role="tablist"
+        aria-label="Primary Sections"
+      >
+        <button
+          type="button"
+          id="nav-count"
+          onclick="switchTab('count')"
+          class="nav-tab flex-1 min-w-0 min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold leading-tight transition-all flex items-center justify-center gap-1 bg-[#C82333] text-white shadow-sm"
+          role="tab"
+          aria-selected="true"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span class="truncate">Daily Count</span>
         </button>
-        <button id="tab-btn-orders" onclick="switchTab('orders')" role="tab" aria-selected="false"
-          class="min-h-[44px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-200 hover:text-white">
-          <span>Orders</span>
-          <span id="badge-orders-tab" class="px-1.5 py-0.5 text-[11px] rounded-full bg-white/15 text-white">0</span>
+
+        <button
+          type="button"
+          id="nav-orders"
+          onclick="switchTab('orders')"
+          class="nav-tab flex-1 min-w-0 min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold leading-tight transition-all flex items-center justify-center gap-1 text-zinc-300 hover:text-white"
+          role="tab"
+          aria-selected="false"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          <span class="truncate">Orders</span>
+          <span id="nav-orders-badge" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-zinc-800 text-zinc-300 shrink-0">0</span>
         </button>
-        <button id="tab-btn-manage" onclick="switchTab('manage')" role="tab" aria-selected="false"
-          class="min-h-[44px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 text-slate-200 hover:text-white">
-          <span>Manage</span>
+
+        <button
+          type="button"
+          id="nav-manage"
+          onclick="switchTab('manage')"
+          class="nav-tab flex-1 min-w-0 min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold leading-tight transition-all flex items-center justify-center gap-1 text-zinc-300 hover:text-white"
+          role="tab"
+          aria-selected="false"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+          </svg>
+          <span class="truncate">Manage</span>
         </button>
       </nav>
+
+      <!-- Desktop/Tablet Start New Count Button -->
+      <button
+        type="button"
+        onclick="openConfirmResetModal()"
+        class="hidden sm:flex min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-semibold text-zinc-100 items-center gap-2 shrink-0 transition-colors"
+      >
+        <svg class="w-4 h-4 text-[#C82333]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Start New Count</span>
+      </button>
     </div>
-    <!-- Accent Ribbon -->
+
+    <!-- Crimson & Italian Green Brand Accent Bar -->
     <div class="h-1 w-full flex">
-      <div class="w-1/2 bg-[#C82333]"></div>
-      <div class="w-1/2 bg-[#16A34A]"></div>
+      <div class="w-2/3 bg-[#C82333]"></div>
+      <div class="w-1/3 bg-[#15803D]"></div>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 min-h-0 overflow-hidden max-w-7xl w-full mx-auto flex flex-col">
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE CONTAINER                                              -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 min-h-0 overflow-hidden overflow-x-hidden relative max-w-7xl w-full mx-auto pb-[env(safe-area-inset-bottom)]">
 
-    <!-- ===================================================================== -->
-    <!-- TAB 1: DAILY COUNT (Left Rail = Locations, Right Pane = Stock Items)   -->
-    <!-- ===================================================================== -->
-    <section id="view-count" class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+    <!-- =================================================================== -->
+    <!-- TAB 1: DAILY COUNT (Split-Pane on Foldable/Tablet, Stacked Mobile)  -->
+    <!-- =================================================================== -->
+    <section id="view-count" class="h-full w-full flex flex-col md:flex-row min-h-0 overflow-hidden">
 
-      <!-- Mobile Horizontal Location Strip (< md) -->
-      <div class="md:hidden bg-white border-b border-slate-200 px-3 py-2 shrink-0">
-        <div id="mobile-location-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
-      </div>
-
-      <!-- Desktop / Tablet / Unfolded Foldable Left Rail (>= md) -->
-      <aside class="hidden md:flex md:w-72 lg:w-80 bg-white border-r border-slate-200 flex-col shrink-0 min-h-0">
-        <div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <!-- Left Rail (Desktop/Tablet/Foldable) & Top Horizontal Pill Bar (Mobile Portrait) -->
+      <aside class="w-full md:w-72 lg:w-80 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0">
+        <div class="hidden md:flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Stocking Locations</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Tap a location to count</p>
+            <p id="rail-summary-sub" class="text-xs text-slate-400 mt-0.5">0 items flagged</p>
           </div>
-          <span id="desktop-total-flagged" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#15803D]/10 text-[#15803D]">0 to order</span>
+          <span id="rail-total-flagged" class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-[#C82333] border border-red-200">0</span>
         </div>
-        <div id="desktop-location-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
-        <div class="p-3 border-t border-slate-200 bg-slate-50">
-          <button onclick="openResetModal()" class="w-full min-h-[46px] px-3 py-2 rounded-xl border-2 border-[#C82333] text-[#C82333] font-bold text-sm hover:bg-[#C82333] hover:text-white transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            <span>Start New Count</span>
-          </button>
+
+        <!-- Location Selector Container (Horizontal scroll on <768px, Vertical rail on >=768px) -->
+        <div
+          id="locations-nav-list"
+          class="flex md:flex-col gap-2 p-2.5 md:p-3 overflow-x-auto md:overflow-y-auto no-scrollbar pane-scroll"
+          role="listbox"
+          aria-label="Stocking Locations"
+        >
+          <!-- Populated dynamically via JS -->
         </div>
       </aside>
 
-      <!-- Right Pane: Active Location Header + Search + Draggable Item List -->
-      <div class="flex-1 min-h-0 flex flex-col bg-slate-100">
-        <!-- Location Subheader & Controls -->
-        <div class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 id="active-location-title" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Walk-In Cooler</h1>
-              <span id="active-location-count-pill" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 items</span>
+      <!-- Right Pane: Active Location Header, Search/Filter & Item Quantity Cards -->
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col bg-[#F8FAFC]">
+        <!-- Sub-header Toolbar -->
+        <div class="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 shrink-0 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 id="active-location-title" class="text-base sm:text-xl font-extrabold text-slate-900 truncate">Walk-In Cooler</h1>
+                <span id="active-location-count-pill" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0">0 items</span>
+              </div>
+              <p class="text-xs text-slate-500 hidden sm:block">Tap + or – to set daily reorder quantities. Changes save automatically.</p>
             </div>
-            <p id="drag-hint-text" class="text-[11px] text-slate-500 mt-0.5">Drag <span class="font-bold">⋮⋮</span> handle to match shelf order</p>
+
+            <!-- Show Flagged Only Toggle -->
+            <button
+              type="button"
+              id="btn-toggle-flagged"
+              onclick="toggleFlaggedOnly()"
+              class="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+            >
+              <span id="flagged-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+              <span>Flagged Only</span>
+              <span id="flagged-only-count" class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px]">0</span>
+            </button>
           </div>
 
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <div class="relative flex-1 sm:w-56">
-              <input id="count-search-input" type="search" placeholder="Filter items in location..."
-                oninput="handleCountSearch(this.value)"
-                class="w-full min-h-[40px] pl-8 pr-7 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-[#C82333]" />
-              <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-              <button id="clear-count-search" onclick="clearCountSearch()" class="hidden absolute right-2 top-2.5 text-slate-400 hover:text-slate-700 text-xs font-bold px-1">✕</button>
-            </div>
-
-            <button onclick="openResetModal()" class="md:hidden min-h-[40px] px-3 py-1.5 rounded-xl border border-[#C82333] text-[#C82333] font-bold text-xs shrink-0 active:bg-[#C82333] active:text-white">
-              New Count
+          <!-- Search Input -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <input
+              type="search"
+              id="count-search-input"
+              oninput="handleCountSearch(this.value)"
+              placeholder="Search items in this location (or type 'all:' for all locations)..."
+              class="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-xl bg-slate-100 focus:bg-white border border-slate-200 focus:border-[#C82333] focus:outline-none text-sm text-slate-900 placeholder-slate-400 transition-colors select-text"
+            />
+            <button
+              type="button"
+              id="btn-clear-search"
+              onclick="clearCountSearch()"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center"
+              aria-label="Clear search"
+            >
+              ✕
             </button>
           </div>
         </div>
 
         <!-- Scrollable Item Checklist -->
-        <div id="items-scroll-container" class="flex-1 overflow-y-auto px-3 sm:px-5 py-3 space-y-2.5 pb-28 safe-bottom"></div>
+        <div id="count-items-container" class="flex-1 min-h-0 overflow-y-auto pane-scroll p-3 sm:p-6 space-y-2.5 pb-28">
+          <!-- Populated dynamically via JS -->
+        </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- TAB 2: SUPPLIER ORDERS & ONE-TAP SMS CLIPBOARD COPY                   -->
-    <!-- ===================================================================== -->
-    <section id="view-orders" class="hidden flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-      <!-- Left Rail: Suppliers with Flagged Items -->
-      <aside class="md:w-80 lg:w-96 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0 max-h-[42vh] md:max-h-none min-h-0">
-        <div class="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+    <!-- =================================================================== -->
+    <!-- TAB 2: ORDERS (Supplier Summary & One-Tap SMS Clipboard Copy)       -->
+    <!-- =================================================================== -->
+    <section id="view-orders" class="hidden h-full w-full flex-col md:flex-row min-h-0 overflow-hidden">
+
+      <!-- Left Column: Active Suppliers List -->
+      <aside class="w-full md:w-80 lg:w-96 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0 max-h-[42dvh] md:max-h-none">
+        <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Suppliers to Order</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Select a supplier to review &amp; copy</p>
+            <h2 class="text-sm font-extrabold text-slate-900">Suppliers to Order</h2>
+            <p class="text-xs text-slate-500">Tap a supplier to review &amp; copy text order</p>
           </div>
-          <span id="suppliers-ready-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#C82333]/10 text-[#C82333]">0 suppliers</span>
+          <span id="orders-supplier-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#15803D] border border-emerald-200">0</span>
         </div>
-        <div id="supplier-order-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
+
+        <div id="supplier-orders-list" class="flex-1 min-h-0 overflow-y-auto pane-scroll p-3 sm:p-4 space-y-2.5 pb-6 md:pb-28">
+          <!-- Populated dynamically via JS -->
+        </div>
       </aside>
 
-      <!-- Right Pane: Selected Supplier Order Detail + Copy Button -->
-      <div id="supplier-order-detail" class="flex-1 min-h-0 overflow-y-auto bg-slate-100 p-3 sm:p-6 pb-28 safe-bottom"></div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 3: MANAGE MASTER DATA (Items, Locations, Suppliers, CSV Backup)   -->
-    <!-- ===================================================================== -->
-    <section id="view-manage" class="hidden flex-1 min-h-0 overflow-y-auto bg-slate-100 p-3 sm:p-6 pb-28 safe-bottom">
-      <div class="max-w-5xl mx-auto space-y-5">
-
-        <!-- CSV Bulk Upload & Export Backup Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 class="text-base font-extrabold text-slate-900">Master Data CSV Backup &amp; Bulk Upload</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Columns: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[11px]">Item Name, Stocking Location, Supplier, Unit</code>. Upload overwrites master data.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button onclick="exportCSV()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs sm:text-sm hover:bg-slate-800 transition flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span>Export CSV Backup</span>
-              </button>
-              <label class="min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] text-white font-bold text-xs sm:text-sm hover:bg-[#A31B28] transition flex items-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                <span>Upload CSV (Overwrite)</span>
-                <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden" onchange="handleCSVFileSelect(event)" />
-              </label>
-            </div>
-          </div>
+      <!-- Right Column: Selected Supplier Itemized Order & Copy Action -->
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col bg-[#F8FAFC]">
+        <div id="order-detail-pane" class="flex-1 min-h-0 overflow-y-auto pane-scroll p-4 sm:p-6 pb-28">
+          <!-- Populated dynamically via JS -->
         </div>
-
-        <!-- Sub-navigation for Master Items / Locations / Suppliers -->
-        <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-          <button id="manage-sub-items" onclick="switchManageSub('items')" class="min-h-[44px] rounded-xl font-bold text-xs sm:text-sm bg-[#0B0B0C] text-white transition">
-            Items (<span id="manage-count-items">0</span>)
-          </button>
-          <button id="manage-sub-locations" onclick="switchManageSub('locations')" class="min-h-[44px] rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-100 transition">
-            Locations (<span id="manage-count-locations">0</span>)
-          </button>
-          <button id="manage-sub-suppliers" onclick="switchManageSub('suppliers')" class="min-h-[44px] rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-100 transition">
-            Suppliers (<span id="manage-count-suppliers">0</span>)
-          </button>
-        </div>
-
-        <!-- Manage Sub-Panel Container -->
-        <div id="manage-panel-content"></div>
-
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- TAB 3: MANAGE (Master Items, Locations, Suppliers & CSV Backup)     -->
+    <!-- =================================================================== -->
+    <section id="view-manage" class="hidden h-full w-full flex-col min-h-0 overflow-hidden bg-[#F8FAFC]">
+      <!-- Manage Sub-navigation & CSV Actions Bar -->
+      <div class="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 shrink-0">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Sub-tabs: Items | Locations | Suppliers -->
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-1 w-full lg:w-auto">
+            <button
+              type="button"
+              id="subtab-items"
+              onclick="switchManageSubtab('items')"
+              class="flex-1 lg:flex-initial min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition-all"
+            >
+              Master Items (<span id="count-master-items">0</span>)
+            </button>
+            <button
+              type="button"
+              id="subtab-locations"
+              onclick="switchManageSubtab('locations')"
+              class="flex-1 lg:flex-initial min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all"
+            >
+              Locations (<span id="count-master-locations">0</span>)
+            </button>
+            <button
+              type="button"
+              id="subtab-suppliers"
+              onclick="switchManageSubtab('suppliers')"
+              class="flex-1 lg:flex-initial min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all"
+            >
+              Suppliers (<span id="count-master-suppliers">0</span>)
+            </button>
+          </div>
+
+          <!-- CSV Backup & Restore Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="exportMasterCSV()"
+              class="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export CSV Backup</span>
+            </button>
+
+            <label
+              for="csv-file-input"
+              class="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <svg class="w-4 h-4 text-[#C82333] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Bulk Upload CSV</span>
+            </label>
+            <input
+              type="file"
+              id="csv-file-input"
+              accept=".csv,text/csv"
+              onchange="handleCSVFileSelected(event)"
+              class="hidden"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Manage Content Area -->
+      <div id="manage-content-area" class="flex-1 min-h-0 overflow-y-auto pane-scroll p-3 sm:p-6 pb-28">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
   </main>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toast-inner" class="bg-[#0B0B0C] text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-xl border border-white/15 flex items-center gap-2 whitespace-nowrap"></div>
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION BANNER                                             -->
+  <!-- ===================================================================== -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200 max-w-[92vw]"
+    role="status"
+    aria-live="polite"
+  >
+    <div id="toast-inner" class="px-4 py-3 rounded-2xl bg-zinc-900 text-white text-sm font-semibold shadow-xl border border-zinc-700 flex items-center gap-2.5">
+      <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-[#15803D] shrink-0"></span>
+      <span id="toast-message">Saved</span>
+    </div>
   </div>
 
-  <!-- MODAL CONTAINER (Reset Confirmation, CSV Overwrite Confirmation, Reassign Delete, Manual SMS Copy Fallback) -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div id="modal-box" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4"></div>
+  <!-- ===================================================================== -->
+  <!-- MODAL BACKDROP & DIALOGS (NO alert() OR confirm())                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-backdrop"
+    class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs items-center justify-center p-4"
+    onclick="if (event.target === this) closeModal()"
+  >
+    <div
+      id="modal-dialog"
+      class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88dvh] flex flex-col"
+      role="dialog"
+      aria-modal="true"
+    >
+      <!-- Dynamic Modal Header -->
+      <div class="px-5 py-4 bg-[#0B0B0C] text-white flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="text-base font-extrabold">Confirm Action</h3>
+        <button
+          type="button"
+          onclick="closeModal()"
+          class="w-9 h-9 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white flex items-center justify-center font-bold"
+          aria-label="Close modal"
+        >✕</button>
+      </div>
+
+      <!-- Dynamic Modal Body -->
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 select-text">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Dynamic Modal Footer -->
+      <div id="modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & DATA ENGINE                                       -->
+  <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // 1. SAFE STORAGE & DEFAULT BARRACO'S 60-ITEM RESTAURANT CATALOG
+    // 1. SAFE STORAGE WRAPPER (Memory fallback if storage is blocked in preview)
     // =========================================================================
-    const STORAGE_KEY = 'barracos_purchasing_v1';
-
-    const memoryFallback = {};
-    const safeStorage = {
-      get(key) {
-        try {
-          return window.localStorage.getItem(key);
-        } catch (e) {
-          return memoryFallback[key] || null;
-        }
-      },
-      set(key, val) {
-        try {
-          window.localStorage.setItem(key, val);
-        } catch (e) {
-          memoryFallback[key] = val;
-        }
+    const SafeStorage = (() => {
+      const memoryStore = new Map();
+      let storageAvailable = false;
+      try {
+        const testKey = '__barracos_storage_test__';
+        window.localStorage.setItem(testKey, '1');
+        window.localStorage.removeItem(testKey);
+        storageAvailable = true;
+      } catch (err) {
+        storageAvailable = false;
       }
+
+      return {
+        getItem(key) {
+          if (storageAvailable) {
+            try {
+              return window.localStorage.getItem(key);
+            } catch (e) {
+              return memoryStore.get(key) ?? null;
+            }
+          }
+          return memoryStore.get(key) ?? null;
+        },
+        setItem(key, value) {
+          memoryStore.set(key, String(value));
+          if (storageAvailable) {
+            try {
+              window.localStorage.setItem(key, String(value));
+            } catch (e) {
+              // Ignore quota or sandboxed write errors
+            }
+          }
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 2. BARRACO'S 60-ITEM DEFAULT STOCK DATASET (7 Locations, 6 Suppliers)
+    // =========================================================================
+    const DEFAULT_LOCATIONS = [
+      'Walk-In Cooler',
+      'Pizza Make Line',
+      'Prep & Dough Cooler',
+      'Walk-In Freezer',
+      'Dry Storage',
+      'Fry & Grill Reach-In',
+      'Beverage & Dessert Cooler'
+    ];
+
+    const DEFAULT_SUPPLIERS = [
+      'Greco & Sons',
+      'Sysco Chicago',
+      'Turano Baking Co.',
+      'Restaurant Depot',
+      'PepsiCo Foodservice',
+      'Gonnella / Local Produce'
+    ];
+
+    const DEFAULT_ITEMS_SEED = [
+      // 1. Walk-In Cooler (11 items)
+      { name: 'Whole Milk Mozzarella Loaf', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Case (48 lb)' },
+      { name: 'Aged Provolone Cheese Block', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Each (12 lb)' },
+      { name: 'Grated Pecorino Romano', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Tub (10 lb)' },
+      { name: 'Whole Milk Ricotta Cheese', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Tub (5 lb)' },
+      { name: 'Seasoned Roast Italian Beef', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Case (20 lb)' },
+      { name: 'Mild Bulk Italian Sausage', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Case (20 lb)' },
+      { name: 'Hot Rope Italian Sausage', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Case (10 lb)' },
+      { name: 'Sliced Genoa Salami & Capicola', location: 'Walk-In Cooler', supplier: 'Greco & Sons', unit: 'Pack (5 lb)' },
+      { name: 'Heavy Whipping Cream 40%', location: 'Walk-In Cooler', supplier: 'Sysco Chicago', unit: 'Case (12 Qt)' },
+      { name: 'Unsalted AA Butter Solids', location: 'Walk-In Cooler', supplier: 'Sysco Chicago', unit: 'Case (36 lb)' },
+      { name: 'Large Grade AA Eggs', location: 'Walk-In Cooler', supplier: 'Sysco Chicago', unit: 'Case (15 Doz)' },
+
+      // 2. Pizza Make Line (10 items)
+      { name: 'Shredded Low-Moisture Mozzarella', location: 'Pizza Make Line', supplier: 'Greco & Sons', unit: 'Bag (5 lb)' },
+      { name: 'Cup & Char Pepperoni Slices', location: 'Pizza Make Line', supplier: 'Greco & Sons', unit: 'Case (25 lb)' },
+      { name: 'Crushed California Pizza Tomatoes', location: 'Pizza Make Line', supplier: 'Greco & Sons', unit: 'Case (6/#10)' },
+      { name: 'Hot Chicago Giardiniera', location: 'Pizza Make Line', supplier: 'Greco & Sons', unit: 'Gallon Jug' },
+      { name: 'Mild Chicago Giardiniera', location: 'Pizza Make Line', supplier: 'Greco & Sons', unit: 'Gallon Jug' },
+      { name: 'Sliced Black Ripe Olives', location: 'Pizza Make Line', supplier: 'Sysco Chicago', unit: 'Case (6/#10)' },
+      { name: 'Fresh Sliced White Mushrooms', location: 'Pizza Make Line', supplier: 'Gonnella / Local Produce', unit: 'Flat (10 lb)' },
+      { name: 'Green Bell Peppers', location: 'Pizza Make Line', supplier: 'Gonnella / Local Produce', unit: 'Bushel Box' },
+      { name: 'Jumbo Yellow Spanish Onions', location: 'Pizza Make Line', supplier: 'Gonnella / Local Produce', unit: 'Bag (50 lb)' },
+      { name: 'Fresh Sweet Basil Bunches', location: 'Pizza Make Line', supplier: 'Gonnella / Local Produce', unit: 'Box (1 lb)' },
+
+      // 3. Prep & Dough Cooler (8 items)
+      { name: '16-Inch Thin Crust Dough Balls', location: 'Prep & Dough Cooler', supplier: 'Greco & Sons', unit: 'Case (24 Ct)' },
+      { name: '14-Inch Pan Pizza Dough Balls', location: 'Prep & Dough Cooler', supplier: 'Greco & Sons', unit: 'Case (30 Ct)' },
+      { name: 'Peeled Fresh Garlic Cloves', location: 'Prep & Dough Cooler', supplier: 'Gonnella / Local Produce', unit: 'Jar (5 lb)' },
+      { name: 'Romaine Lettuce Hearts', location: 'Prep & Dough Cooler', supplier: 'Gonnella / Local Produce', unit: 'Case (48 Ct)' },
+      { name: 'Vine-Ripe Roma Tomatoes', location: 'Prep & Dough Cooler', supplier: 'Gonnella / Local Produce', unit: 'Flat (25 lb)' },
+      { name: 'Fresh Baby Spinach', location: 'Prep & Dough Cooler', supplier: 'Gonnella / Local Produce', unit: 'Box (4 lb)' },
+      { name: 'Shredded Parmesan Flakes', location: 'Prep & Dough Cooler', supplier: 'Greco & Sons', unit: 'Bag (5 lb)' },
+      { name: 'Italian Au Jus Beef Base', location: 'Prep & Dough Cooler', supplier: 'Greco & Sons', unit: 'Tub (10 lb)' },
+
+      // 4. Walk-In Freezer (9 items)
+      { name: 'Home-Style Italian Meatballs (1 oz)', location: 'Walk-In Freezer', supplier: 'Greco & Sons', unit: 'Case (10 lb)' },
+      { name: 'Breaded Chicken Breast Cutlets', location: 'Walk-In Freezer', supplier: 'Sysco Chicago', unit: 'Case (10 lb)' },
+      { name: 'Jumbo Bone-In Chicken Wings', location: 'Walk-In Freezer', supplier: 'Sysco Chicago', unit: 'Case (40 lb)' },
+      { name: 'Breaded Mozzarella Sticks', location: 'Walk-In Freezer', supplier: 'Sysco Chicago', unit: 'Case (12 lb)' },
+      { name: 'Breaded Calamari Rings & Tentacles', location: 'Walk-In Freezer', supplier: 'Sysco Chicago', unit: 'Case (10 lb)' },
+      { name: 'Four-Cheese Jumbo Ravioli', location: 'Walk-In Freezer', supplier: 'Greco & Sons', unit: 'Case (10 lb)' },
+      { name: 'Breaded Eggplant Cutlets', location: 'Walk-In Freezer', supplier: 'Greco & Sons', unit: 'Case (10 lb)' },
+      { name: 'Straight-Cut Skin-On French Fries', location: 'Walk-In Freezer', supplier: 'Sysco Chicago', unit: 'Case (30 lb)' },
+      { name: 'Garlic Breadsticks (Pre-Baked)', location: 'Walk-In Freezer', supplier: 'Turano Baking Co.', unit: 'Case (120 Ct)' },
+
+      // 5. Dry Storage (10 items)
+      { name: '6-Inch French Italian Beef Rolls', location: 'Dry Storage', supplier: 'Turano Baking Co.', unit: 'Tray (36 Ct)' },
+      { name: 'Turano Brioche Burger Buns', location: 'Dry Storage', supplier: 'Turano Baking Co.', unit: 'Tray (24 Ct)' },
+      { name: 'San Marzano Style Plum Tomatoes', location: 'Dry Storage', supplier: 'Greco & Sons', unit: 'Case (6/#10)' },
+      { name: 'Bronze-Die Penne Rigate Pasta', location: 'Dry Storage', supplier: 'Greco & Sons', unit: 'Case (20 lb)' },
+      { name: 'Imported Spaghetti #8', location: 'Dry Storage', supplier: 'Greco & Sons', unit: 'Case (20 lb)' },
+      { name: 'Extra Virgin Olive Oil', location: 'Dry Storage', supplier: 'Greco & Sons', unit: 'Tin (3 Liter)' },
+      { name: 'High-Gluten Pizza Flour', location: 'Dry Storage', supplier: 'Greco & Sons', unit: 'Bag (50 lb)' },
+      { name: '16-Inch Corrugated Pizza Boxes', location: 'Dry Storage', supplier: 'Restaurant Depot', unit: 'Bundle (50 Ct)' },
+      { name: '14-Inch Corrugated Pizza Boxes', location: 'Dry Storage', supplier: 'Restaurant Depot', unit: 'Bundle (50 Ct)' },
+      { name: 'Half-Pan Aluminum Catering Trays', location: 'Dry Storage', supplier: 'Restaurant Depot', unit: 'Case (100 Ct)' },
+
+      // 6. Fry & Grill Reach-In (6 items)
+      { name: '8 oz Fresh Certified Angus Burgers', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'Case (30 Ct)' },
+      { name: 'Boneless Skinless Chicken Breasts', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'Case (40 lb)' },
+      { name: 'Pork Baby Back Rib Slabs', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'Case (30 lb)' },
+      { name: 'Clear Liquid Fry Shortening', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'JIB (35 lb)' },
+      { name: 'Sweet & Tangy BBQ Rib Sauce', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'Case (4 Gal)' },
+      { name: 'Aged White Cheddar Slices', location: 'Fry & Grill Reach-In', supplier: 'Sysco Chicago', unit: 'Case (20 lb)' },
+
+      // 7. Beverage & Dessert Cooler (6 items)
+      { name: 'Traditional Italian Tiramisu Trays', location: 'Beverage & Dessert Cooler', supplier: 'Greco & Sons', unit: 'Case (2 Trays)' },
+      { name: 'Sicilian Cannoli Shells & Cream Kit', location: 'Beverage & Dessert Cooler', supplier: 'Greco & Sons', unit: 'Box (24 Ct)' },
+      { name: 'Pepsi 12 oz Cans', location: 'Beverage & Dessert Cooler', supplier: 'PepsiCo Foodservice', unit: 'Case (24 Ct)' },
+      { name: 'Diet Pepsi 12 oz Cans', location: 'Beverage & Dessert Cooler', supplier: 'PepsiCo Foodservice', unit: 'Case (24 Ct)' },
+      { name: 'Sierra Mist / Starry 12 oz Cans', location: 'Beverage & Dessert Cooler', supplier: 'PepsiCo Foodservice', unit: 'Case (24 Ct)' },
+      { name: 'Acqua Panna Still Water (500ml)', location: 'Beverage & Dessert Cooler', supplier: 'Restaurant Depot', unit: 'Case (24 Btl)' }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE & STORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEY = 'barracos_purchasing_pwa_v1';
+
+    let state = {
+      activeTab: 'count',          // 'count' | 'orders' | 'manage'
+      manageSubtab: 'items',       // 'items' | 'locations' | 'suppliers'
+      selectedLocation: 'Walk-In Cooler',
+      selectedSupplier: null,
+      searchQuery: '',
+      manageSearchQuery: '',
+      showFlaggedOnly: false,
+      locations: [],
+      suppliers: [],
+      items: [],                   // { id, name, location, supplier, unit, qty }
+      supplierOrderStatus: {}      // { [supplierName]: 'completed' | 'modified' }
     };
 
-    const DEFAULT_ITEMS = [
-      // Walk-In Cooler
-      { name: "Whole Milk Mozzarella Loaf", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Case" },
-      { name: "Fresh Mozzarella Ciliegine", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Tub" },
-      { name: "Shredded Provolone Cheese", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Bag" },
-      { name: "Grated Romano & Parmesan Blend", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Tub" },
-      { name: "Ricotta Cheese (Whole Milk)", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Tub" },
-      { name: "Heavy Whipping Cream (40%)", location: "Walk-In Cooler", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Unsalted Butter Solids", location: "Walk-In Cooler", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Large Grade AA Eggs", location: "Walk-In Cooler", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Sliced Pepperoni (Cup & Char)", location: "Walk-In Cooler", supplier: "Fontanini / Hormel", unit: "Case" },
-      { name: "Italian Beef Roasts (Seasoned)", location: "Walk-In Cooler", supplier: "Vienna Beef / Scala", unit: "Case" },
-      { name: "Natural Au Jus Beef Gravy Base", location: "Walk-In Cooler", supplier: "Vienna Beef / Scala", unit: "Tub" },
-      { name: "Bulk Mild Italian Sausage", location: "Walk-In Cooler", supplier: "Fontanini / Hormel", unit: "Case" },
-      { name: "Italian Sausage Links (4 oz)", location: "Walk-In Cooler", supplier: "Fontanini / Hormel", unit: "Case" },
-      { name: "Prosciutto di Parma (Sliced)", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Pack" },
-      { name: "Genoa Salami & Capicola", location: "Walk-In Cooler", supplier: "Grande Cheese / Greco", unit: "Pack" },
-
-      // Pizza Make Line
-      { name: "Crushed San Marzano Tomatoes", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-      { name: "House Pizza Sauce (6/10 Cans)", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Fresh Sliced Mushrooms", location: "Pizza Make Line", supplier: " Testa Produce", unit: "Case" },
-      { name: "Green Bell Peppers", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Case" },
-      { name: "Jumbo Yellow Onions", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Bag" },
-      { name: "Red Onions", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Bag" },
-      { name: "Vine-Ripe Plum Tomatoes", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Case" },
-      { name: "Fresh Basil Bunches", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Bunch" },
-      { name: "Baby Spinach", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Case" },
-      { name: "Romaine Lettuce Hearts", location: "Pizza Make Line", supplier: "Testa Produce", unit: "Case" },
-      { name: "Hot Giardiniera (Gallon)", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Sliced Black & Green Olives", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Pepperoncini & Jalapeno Slices", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Marinated Artichoke Hearts", location: "Pizza Make Line", supplier: "Greco & Sons", unit: "Case" },
-
-      // Prep & Dough Cooler
-      { name: "14-inch Thin Crust Dough Balls", location: "Prep & Dough Cooler", supplier: "Greco & Sons", unit: "Case" },
-      { name: "16-inch Thin Crust Dough Balls", location: "Prep & Dough Cooler", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Deep Dish & Sicilian Dough", location: "Prep & Dough Cooler", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Gluten-Free 12-inch Pizza Shells", location: "Prep & Dough Cooler", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Peeled Fresh Garlic Cloves", location: "Prep & Dough Cooler", supplier: "Testa Produce", unit: "Jar" },
-      { name: "House Italian & Ranch Dressings", location: "Prep & Dough Cooler", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Fresh Lemon Flats", location: "Prep & Dough Cooler", supplier: "Testa Produce", unit: "Case" },
-
-      // Walk-In Freezer
-      { name: "Breaded Mozzarella Sticks", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Breaded Mushrooms & Zucchini", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Beer-Battered Onion Rings", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Toasted Cheese Ravioli", location: "Walk-In Freezer", supplier: "Fontanini / Hormel", unit: "Case" },
-      { name: "Jumbo Chicken Wings (Unbreaded)", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Breaded Chicken Tenders", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Boneless Chicken Breasts (6 oz)", location: "Walk-In Freezer", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Cleaned Calamari Tubes & Tentacles", location: "Walk-In Freezer", supplier: "Supreme Lobster", unit: "Case" },
-      { name: "Jumbo Gulf Shrimp (16/20)", location: "Walk-In Freezer", supplier: "Supreme Lobster", unit: "Case" },
-      { name: "Fresh Lake Perch Fillets", location: "Walk-In Freezer", supplier: "Supreme Lobster", unit: "Case" },
-      { name: "Lobster Ravioli", location: "Walk-In Freezer", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Italian Meatballs (1 oz Cooked)", location: "Walk-In Freezer", supplier: "Fontanini / Hormel", unit: "Case" },
-
-      // Dry Storage
-      { name: "Turano 8-inch French Rolls", location: "Dry Storage", supplier: "Turano Baking Co.", unit: "Case" },
-      { name: "Turano Garlic Bread Loaves", location: "Dry Storage", supplier: "Turano Baking Co.", unit: "Case" },
-      { name: "Mostaccioli & Penne Pasta", location: "Dry Storage", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Spaghetti & Fettuccine Pasta", location: "Dry Storage", supplier: "Greco & Sons", unit: "Case" },
-      { name: "Extra Virgin Olive Oil", location: "Dry Storage", supplier: "Greco & Sons", unit: "Tin" },
-      { name: "Clear Liquid Frying Shortening", location: "Dry Storage", supplier: "Sysco Chicago", unit: "Jib" },
-      { name: "14-inch & 16-inch Corrugated Pizza Boxes", location: "Dry Storage", supplier: "Sysco Chicago", unit: "Bundle" },
-
-      // Beverage & Dessert Cooler
-      { name: "Homemade Tiramisu Trays", location: "Beverage & Dessert Cooler", supplier: "Greco & Sons", unit: "Tray" },
-      { name: "Cannoli Shells & Sweet Ricotta Fill", location: "Beverage & Dessert Cooler", supplier: "Greco & Sons", unit: "Case" },
-      { name: "New York Cheesecake (14-Cut)", location: "Beverage & Dessert Cooler", supplier: "Sysco Chicago", unit: "Case" },
-      { name: "Pepsi & Diet Pepsi 12 oz Cans", location: "Beverage & Dessert Cooler", supplier: "Pepsi Beverages", unit: "Case" },
-      { name: "2-Liter Soda Assortment", location: "Beverage & Dessert Cooler", supplier: "Pepsi Beverages", unit: "Case" }
-    ].map(item => ({
-      ...item,
-      location: item.location.trim(),
-      supplier: item.supplier.trim()
-    }));
-
-    function buildInitialState() {
-      const locations = [];
-      const suppliers = [];
-      const items = [];
-      DEFAULT_ITEMS.forEach((row, idx) => {
-        if (!locations.includes(row.location)) locations.push(row.location);
-        if (!suppliers.includes(row.supplier)) suppliers.push(row.supplier);
-        items.push({
-          id: 'item_' + (idx + 1) + '_' + Math.random().toString(36).slice(2, 6),
-          name: row.name,
-          location: row.location,
-          supplier: row.supplier,
-          unit: row.unit,
-          qty: 0
-        });
-      });
+    function createDefaultState() {
       return {
-        items,
-        locations,
-        suppliers,
-        completedSuppliers: {},
-        activeLocation: locations[0] || '',
-        selectedSupplier: ''
+        activeTab: 'count',
+        manageSubtab: 'items',
+        selectedLocation: DEFAULT_LOCATIONS[0],
+        selectedSupplier: null,
+        searchQuery: '',
+        manageSearchQuery: '',
+        showFlaggedOnly: false,
+        locations: [...DEFAULT_LOCATIONS],
+        suppliers: [...DEFAULT_SUPPLIERS],
+        items: DEFAULT_ITEMS_SEED.map((item, idx) => ({
+          id: 'item_' + (idx + 1) + '_' + Math.random().toString(36).slice(2, 6),
+          name: item.name,
+          location: item.location,
+          supplier: item.supplier,
+          unit: item.unit,
+          qty: 0
+        })),
+        supplierOrderStatus: {}
       };
     }
 
     function loadState() {
-      const raw = safeStorage.get(STORAGE_KEY);
-      if (!raw) return buildInitialState();
+      const raw = SafeStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        state = createDefaultState();
+        saveState();
+        return;
+      }
       try {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed.items) || !Array.isArray(parsed.locations) || !Array.isArray(parsed.suppliers)) {
-          return buildInitialState();
+          throw new Error('Corrupt state structure');
         }
-        return {
-          items: parsed.items,
-          locations: parsed.locations,
-          suppliers: parsed.suppliers,
-          completedSuppliers: parsed.completedSuppliers || {},
-          activeLocation: parsed.locations.includes(parsed.activeLocation) ? parsed.activeLocation : (parsed.locations[0] || ''),
-          selectedSupplier: parsed.selectedSupplier || ''
-        };
+        state.locations = parsed.locations.length ? parsed.locations : [...DEFAULT_LOCATIONS];
+        state.suppliers = parsed.suppliers.length ? parsed.suppliers : [...DEFAULT_SUPPLIERS];
+        state.items = parsed.items.map((it, idx) => ({
+          id: it.id || ('item_' + idx + '_' + Date.now()),
+          name: String(it.name || '').trim(),
+          location: String(it.location || state.locations[0] || 'Dry Storage').trim(),
+          supplier: String(it.supplier || state.suppliers[0] || 'Sysco Chicago').trim(),
+          unit: String(it.unit || 'Case').trim(),
+          qty: sanitizeQty(it.qty)
+        }));
+        state.supplierOrderStatus = parsed.supplierOrderStatus && typeof parsed.supplierOrderStatus === 'object'
+          ? parsed.supplierOrderStatus
+          : {};
+        state.selectedLocation = state.locations.includes(parsed.selectedLocation)
+          ? parsed.selectedLocation
+          : state.locations[0];
+        state.selectedSupplier = parsed.selectedSupplier || null;
       } catch (e) {
-        return buildInitialState();
+        state = createDefaultState();
+        saveState();
       }
     }
-
-    let state = loadState();
-    let currentTab = 'count';
-    let countSearchQuery = '';
-    let manageSubTab = 'items';
-    let editingItemId = null;
 
     function saveState() {
-      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+      SafeStorage.setItem(STORAGE_KEY, JSON.stringify({
+        selectedLocation: state.selectedLocation,
+        selectedSupplier: state.selectedSupplier,
+        locations: state.locations,
+        suppliers: state.suppliers,
+        items: state.items,
+        supplierOrderStatus: state.supplierOrderStatus
+      }));
     }
 
     // =========================================================================
-    // 2. NAVIGATION & GLOBAL BADGE UPDATES
+    // 4. UTILITIES & SANITIZATION
     // =========================================================================
-    function switchTab(tab) {
-      currentTab = tab;
-      ['count', 'orders', 'manage'].forEach(t => {
-        const view = document.getElementById('view-' + t);
-        const btn = document.getElementById('tab-btn-' + t);
-        const active = t === tab;
-        view.classList.toggle('hidden', !active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        if (active) {
-          btn.className = 'min-h-[44px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-[#C82333] text-white shadow';
-        } else {
-          btn.className = 'min-h-[44px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-200 hover:text-white';
-        }
-      });
-
-      if (tab === 'count') renderCountView();
-      if (tab === 'orders') renderOrdersView();
-      if (tab === 'manage') renderManageView();
+    function sanitizeQty(val) {
+      const num = parseFloat(val);
+      if (!Number.isFinite(num) || num <= 0) return 0;
+      return Math.round(num * 100) / 100;
     }
 
-    function updateGlobalBadges() {
-      const flaggedItems = state.items.filter(i => Number(i.qty) > 0);
-      const activeSuppliers = new Set(flaggedItems.map(i => i.supplier));
-
-      document.getElementById('badge-count-tab').textContent = flaggedItems.length;
-      document.getElementById('badge-orders-tab').textContent = activeSuppliers.size;
-      const mobileBadge = document.getElementById('header-badge-mobile');
-      if (mobileBadge) {
-        mobileBadge.textContent = flaggedItems.length + (flaggedItems.length === 1 ? ' item' : ' items');
-      }
-      const desktopBadge = document.getElementById('desktop-total-flagged');
-      if (desktopBadge) {
-        desktopBadge.textContent = flaggedItems.length + ' to order';
-      }
+    function formatQty(qty) {
+      const clean = sanitizeQty(qty);
+      return Number.isInteger(clean) ? String(clean) : clean.toFixed(2).replace(/\.?0+$/, '');
     }
 
-    // =========================================================================
-    // 3. TAB 1: DAILY COUNT & TOUCH/POINTER DRAG-AND-DROP SHELF REORDERING
-    // =========================================================================
-    function selectLocation(loc) {
-      state.activeLocation = loc;
-      saveState();
-      renderCountView();
-    }
-
-    function handleCountSearch(val) {
-      countSearchQuery = val;
-      document.getElementById('clear-count-search').classList.toggle('hidden', !val);
-      renderLocationItems();
-    }
-
-    function clearCountSearch() {
-      countSearchQuery = '';
-      const input = document.getElementById('count-search-input');
-      if (input) input.value = '';
-      document.getElementById('clear-count-search').classList.add('hidden');
-      renderLocationItems();
-    }
-
-    function updateItemQty(itemId, newQty) {
-      const item = state.items.find(i => i.id === itemId);
-      if (!item) return;
-      const clean = Math.max(0, Math.round((Number(newQty) || 0) * 100) / 100);
-      if (item.qty === clean) return;
-      item.qty = clean;
-
-      // Invalidate supplier completion badge if quantities changed after copying
-      if (state.completedSuppliers[item.supplier]) {
-        state.completedSuppliers[item.supplier] = 'modified';
-      }
-
-      saveState();
-      updateGlobalBadges();
-      renderLocationRailsOnly();
-      renderLocationItems();
-    }
-
-    function stepItemQty(itemId, delta) {
-      const item = state.items.find(i => i.id === itemId);
-      if (!item) return;
-      const next = Math.max(0, Math.round(((Number(item.qty) || 0) + delta) * 100) / 100);
-      updateItemQty(itemId, next);
-    }
-
-    function moveItemOrder(itemId, direction) {
-      if (countSearchQuery.trim()) return;
-      const loc = state.activeLocation;
-      const locIndices = [];
-      state.items.forEach((it, idx) => {
-        if (it.location === loc) locIndices.push(idx);
-      });
-      const posInLoc = locIndices.findIndex(idx => state.items[idx].id === itemId);
-      if (posInLoc === -1) return;
-      const targetPos = posInLoc + direction;
-      if (targetPos < 0 || targetPos >= locIndices.length) return;
-
-      const fromGlobal = locIndices[posInLoc];
-      const toGlobal = locIndices[targetPos];
-      const [moved] = state.items.splice(fromGlobal, 1);
-      state.items.splice(toGlobal, 0, moved);
-
-      saveState();
-      renderLocationItems();
-    }
-
-    function renderLocationRailsOnly() {
-      if (!state.locations.includes(state.activeLocation)) {
-        state.activeLocation = state.locations[0] || '';
-      }
-
-      const mobilePills = document.getElementById('mobile-location-pills');
-      const desktopList = document.getElementById('desktop-location-list');
-      mobilePills.innerHTML = '';
-      desktopList.innerHTML = '';
-
-      state.locations.forEach(loc => {
-        const locItems = state.items.filter(i => i.location === loc);
-        const flaggedCount = locItems.filter(i => Number(i.qty) > 0).length;
-        const isSelected = loc === state.activeLocation;
-
-        // Mobile pill
-        const pill = document.createElement('button');
-        pill.onclick = () => selectLocation(loc);
-        pill.className = isSelected
-          ? 'min-h-[42px] px-3.5 py-1.5 rounded-xl bg-[#C82333] text-white font-bold text-xs whitespace-nowrap flex items-center gap-1.5 shadow-xs shrink-0'
-          : 'min-h-[42px] px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs whitespace-nowrap flex items-center gap-1.5 hover:bg-slate-200 shrink-0';
-        pill.innerHTML = `
-          <span>${escapeHtml(loc)}</span>
-          ${flaggedCount > 0 ? `<span class="px-1.5 py-0.5 text-[10px] rounded-full ${isSelected ? 'bg-white text-[#C82333]' : 'bg-[#15803D] text-white'} font-extrabold">${flaggedCount}</span>` : ''}
-        `;
-        mobilePills.appendChild(pill);
-
-        // Desktop / Foldable left rail button
-        const row = document.createElement('button');
-        row.onclick = () => selectLocation(loc);
-        row.className = isSelected
-          ? 'w-full min-h-[52px] px-3.5 py-2.5 rounded-xl bg-[#C82333] text-white font-bold text-sm flex items-center justify-between gap-2 shadow-xs text-left transition'
-          : 'w-full min-h-[52px] px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-semibold text-sm flex items-center justify-between gap-2 border border-slate-200/80 text-left transition';
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="truncate">${escapeHtml(loc)}</div>
-            <div class="text-[11px] ${isSelected ? 'text-white/80' : 'text-slate-400'} font-normal">${locItems.length} stock items</div>
-          </div>
-          ${flaggedCount > 0
-            ? `<span class="px-2.5 py-1 text-xs rounded-full font-extrabold shrink-0 ${isSelected ? 'bg-white text-[#C82333]' : 'bg-[#15803D] text-white'}">${flaggedCount}</span>`
-            : `<span class="text-xs ${isSelected ? 'text-white/60' : 'text-slate-300'} font-bold shrink-0">0</span>`
-          }
-        `;
-        desktopList.appendChild(row);
-      });
-    }
-
-    function renderLocationItems() {
-      const container = document.getElementById('items-scroll-container');
-      const titleEl = document.getElementById('active-location-title');
-      const pillEl = document.getElementById('active-location-count-pill');
-      const hintEl = document.getElementById('drag-hint-text');
-
-      if (!state.activeLocation) {
-        titleEl.textContent = 'No Stocking Locations';
-        pillEl.textContent = '0 items';
-        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">Add a stocking location in the <strong>Manage</strong> tab to get started.</div>`;
-        return;
-      }
-
-      titleEl.textContent = state.activeLocation;
-      const query = countSearchQuery.trim().toLowerCase();
-      const allLocItems = state.items.filter(i => i.location === state.activeLocation);
-      const visibleItems = query
-        ? allLocItems.filter(i => i.name.toLowerCase().includes(query) || i.supplier.toLowerCase().includes(query))
-        : allLocItems;
-
-      pillEl.textContent = `${visibleItems.length} ${visibleItems.length === 1 ? 'item' : 'items'}`;
-      hintEl.innerHTML = query
-        ? `<span class="text-amber-600 font-semibold">Clear search filter to drag-and-drop reorder</span>`
-        : `Drag <span class="font-bold">⋮⋮</span> handle to reorder shelf sequence`;
-
-      if (visibleItems.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">No items match this location or filter.</div>`;
-        return;
-      }
-
-      container.innerHTML = '';
-      visibleItems.forEach((item, index) => {
-        const hasQty = Number(item.qty) > 0;
-        const card = document.createElement('div');
-        card.dataset.itemId = item.id;
-        card.className = `item-row-card rounded-2xl border transition-colors px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xs ${
-          hasQty
-            ? 'bg-emerald-50/70 border-[#15803D] ring-1 ring-[#15803D]/20'
-            : 'bg-white border-slate-200'
-        }`;
-
-        const dragHandleHtml = query
-          ? `<div class="w-8 h-11 flex items-center justify-center text-slate-200 shrink-0" title="Clear filter to reorder">⋮⋮</div>`
-          : `<button type="button" aria-label="Drag to reorder ${escapeHtml(item.name)}"
-               onpointerdown="startItemDrag(event, '${item.id}')"
-               class="drag-handle w-9 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:bg-slate-200 cursor-grab active:cursor-grabbing shrink-0">
-               <svg class="w-5 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20">
-                 <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
-               </svg>
-             </button>`;
-
-        const upDownHtml = !query ? `
-          <div class="hidden lg:flex flex-col gap-0.5 shrink-0">
-            <button type="button" onclick="moveItemOrder('${item.id}', -1)" ${index === 0 ? 'disabled' : ''}
-              class="w-6 h-5 rounded text-[10px] flex items-center justify-center ${index === 0 ? 'text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}" title="Move up">▲</button>
-            <button type="button" onclick="moveItemOrder('${item.id}', 1)" ${index === visibleItems.length - 1 ? 'disabled' : ''}
-              class="w-6 h-5 rounded text-[10px] flex items-center justify-center ${index === visibleItems.length - 1 ? 'text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}" title="Move down">▼</button>
-          </div>` : '';
-
-        card.innerHTML = `
-          <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
-            ${dragHandleHtml}
-            ${upDownHtml}
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-sm sm:text-base text-slate-900 leading-snug break-words">${escapeHtml(item.name)}</div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-slate-500">
-                <span class="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.unit)}</span>
-                <span class="truncate">• ${escapeHtml(item.supplier)}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Large Touch-Friendly Quantity Stepper -->
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="stepItemQty('${item.id}', -1)" aria-label="Decrease quantity"
-              class="w-12 h-12 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold text-xl flex items-center justify-center transition">
-              −
-            </button>
-            <input type="number" inputmode="decimal" step="any" min="0"
-              value="${item.qty > 0 ? item.qty : ''}" placeholder="0"
-              aria-label="Reorder quantity for ${escapeHtml(item.name)}"
-              onchange="updateItemQty('${item.id}', this.value)"
-              onfocus="this.select()"
-              class="w-14 sm:w-16 h-12 text-center font-extrabold text-base sm:text-lg rounded-xl border ${
-                hasQty ? 'border-[#15803D] bg-white text-[#15803D]' : 'border-slate-300 bg-white text-slate-900'
-              } focus:outline-none focus:ring-2 focus:ring-[#C82333]" />
-            <button type="button" onclick="stepItemQty('${item.id}', 1)" aria-label="Increase quantity"
-              class="w-12 h-12 rounded-xl ${
-                hasQty ? 'bg-[#15803D] hover:bg-[#16A34A] text-white' : 'bg-[#0B0B0C] hover:bg-slate-800 text-white'
-              } font-extrabold text-xl flex items-center justify-center transition shadow-2xs">
-              +
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function renderCountView() {
-      updateGlobalBadges();
-      renderLocationRailsOnly();
-      renderLocationItems();
-    }
-
-    // Pointer / Touch Drag-and-Drop Engine with Auto-Scroll
-    let dragState = null;
-
-    function startItemDrag(e, itemId) {
-      if (countSearchQuery.trim()) return;
-      if (e.button !== undefined && e.button !== 0) return;
-      e.preventDefault();
-
-      const scrollContainer = document.getElementById('items-scroll-container');
-      const cards = Array.from(scrollContainer.querySelectorAll('.item-row-card'));
-      const sourceCard = cards.find(c => c.dataset.itemId === itemId);
-      if (!sourceCard) return;
-
-      const rect = sourceCard.getBoundingClientRect();
-      const ghost = sourceCard.cloneNode(true);
-      ghost.style.position = 'fixed';
-      ghost.style.left = rect.left + 'px';
-      ghost.style.top = rect.top + 'px';
-      ghost.style.width = rect.width + 'px';
-      ghost.style.zIndex = '9999';
-      ghost.style.pointerEvents = 'none';
-      ghost.style.boxShadow = '0 18px 36px rgba(0,0,0,0.22)';
-      ghost.style.border = '2px solid #C82333';
-      ghost.style.transform = 'scale(1.02)';
-      ghost.style.backgroundColor = '#FFFFFF';
-      document.body.appendChild(ghost);
-
-      sourceCard.classList.add('item-card-dragging');
-
-      dragState = {
-        itemId,
-        pointerId: e.pointerId,
-        offsetY: e.clientY - rect.top,
-        lastClientY: e.clientY,
-        ghost,
-        sourceCard,
-        scrollContainer,
-        rafId: null
-      };
-
-      const autoScrollLoop = () => {
-        if (!dragState) return;
-        const box = dragState.scrollContainer.getBoundingClientRect();
-        const y = dragState.lastClientY;
-        const edgeThreshold = 68;
-        if (y < box.top + edgeThreshold) {
-          const intensity = Math.max(2, Math.round(((box.top + edgeThreshold) - y) / 5));
-          dragState.scrollContainer.scrollTop -= intensity;
-          updateDragPlaceholder(y);
-        } else if (y > box.bottom - edgeThreshold) {
-          const intensity = Math.max(2, Math.round((y - (box.bottom - edgeThreshold)) / 5));
-          dragState.scrollContainer.scrollTop += intensity;
-          updateDragPlaceholder(y);
-        }
-        dragState.rafId = requestAnimationFrame(autoScrollLoop);
-      };
-      dragState.rafId = requestAnimationFrame(autoScrollLoop);
-
-      window.addEventListener('pointermove', onItemDragMove, { passive: false });
-      window.addEventListener('pointerup', onItemDragEnd);
-      window.addEventListener('pointercancel', onItemDragEnd);
-    }
-
-    function updateDragPlaceholder(clientY) {
-      if (!dragState) return;
-      const { scrollContainer, sourceCard } = dragState;
-      const siblings = Array.from(scrollContainer.querySelectorAll('.item-row-card')).filter(c => c !== sourceCard);
-
-      let insertBeforeEl = null;
-      for (const sib of siblings) {
-        const r = sib.getBoundingClientRect();
-        const midY = r.top + r.height / 2;
-        if (clientY < midY) {
-          insertBeforeEl = sib;
-          break;
-        }
-      }
-      if (insertBeforeEl) {
-        scrollContainer.insertBefore(sourceCard, insertBeforeEl);
-      } else {
-        scrollContainer.appendChild(sourceCard);
-      }
-    }
-
-    function onItemDragMove(e) {
-      if (!dragState || e.pointerId !== dragState.pointerId) return;
-      e.preventDefault();
-      dragState.lastClientY = e.clientY;
-      dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
-      updateDragPlaceholder(e.clientY);
-    }
-
-    function onItemDragEnd(e) {
-      if (!dragState || e.pointerId !== dragState.pointerId) return;
-      if (dragState.rafId) cancelAnimationFrame(dragState.rafId);
-
-      window.removeEventListener('pointermove', onItemDragMove);
-      window.removeEventListener('pointerup', onItemDragEnd);
-      window.removeEventListener('pointercancel', onItemDragEnd);
-
-      dragState.ghost.remove();
-      dragState.sourceCard.classList.remove('item-card-dragging');
-
-      // Read new visual sequence of IDs within active location and persist to state.items
-      const orderedIds = Array.from(dragState.scrollContainer.querySelectorAll('.item-row-card')).map(el => el.dataset.itemId);
-      const loc = state.activeLocation;
-      const itemMap = new Map(state.items.map(it => [it.id, it]));
-      const reorderedLocItems = orderedIds.map(id => itemMap.get(id)).filter(Boolean);
-
-      let pointer = 0;
-      state.items = state.items.map(it => {
-        if (it.location === loc && pointer < reorderedLocItems.length) {
-          return reorderedLocItems[pointer++];
-        }
-        return it;
-      });
-
-      dragState = null;
-      saveState();
-      renderLocationItems();
-      showToast('Shelf order saved');
-    }
-
-    // =========================================================================
-    // 4. TAB 2: SUPPLIER ORDER SUMMARY & ONE-TAP SMS CLIPBOARD COPY
-    // =========================================================================
-    function getGroupedSupplierOrders() {
-      const map = new Map();
-      state.items.forEach(item => {
-        if (Number(item.qty) > 0) {
-          if (!map.has(item.supplier)) map.set(item.supplier, []);
-          map.get(item.supplier).push(item);
-        }
-      });
-      return map;
-    }
-
-    function formatSupplierPlainText(items) {
-      return items.map(it => `${it.qty} ${it.unit} - ${it.name}`).join('\n');
-    }
-
-    function renderOrdersView() {
-      updateGlobalBadges();
-      const grouped = getGroupedSupplierOrders();
-      const supplierNames = Array.from(grouped.keys());
-
-      document.getElementById('suppliers-ready-badge').textContent =
-        `${supplierNames.length} ${supplierNames.length === 1 ? 'supplier' : 'suppliers'}`;
-
-      const listEl = document.getElementById('supplier-order-list');
-      const detailEl = document.getElementById('supplier-order-detail');
-      listEl.innerHTML = '';
-
-      if (supplierNames.length === 0) {
-        state.selectedSupplier = '';
-        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No items marked for reorder yet.</div>`;
-        detailEl.innerHTML = `
-          <div class="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 mt-4">
-            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl font-bold">0</div>
-            <h3 class="text-base font-extrabold text-slate-900">Your Daily Order List Is Empty</h3>
-            <p class="text-sm text-slate-500">Walk through your stocking locations in <strong>Daily Count</strong> and tap <strong>+</strong> on any item that needs to be reordered.</p>
-            <button onclick="switchTab('count')" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#C82333] text-white font-bold text-sm">Go to Daily Count</button>
-          </div>
-        `;
-        return;
-      }
-
-      if (!supplierNames.includes(state.selectedSupplier)) {
-        state.selectedSupplier = supplierNames[0];
-      }
-
-      supplierNames.forEach(sup => {
-        const supItems = grouped.get(sup);
-        const status = state.completedSuppliers[sup]; // true | 'modified' | undefined
-        const isSelected = sup === state.selectedSupplier;
-
-        let statusBadge = '';
-        if (status === true) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#15803D] text-white flex items-center gap-1">✓ Copied</span>`;
-        } else if (status === 'modified') {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Updated • Re-copy</span>`;
-        }
-
-        const btn = document.createElement('button');
-        btn.onclick = () => {
-          state.selectedSupplier = sup;
-          saveState();
-          renderOrdersView();
-        };
-        btn.className = isSelected
-          ? 'w-full min-h-[56px] p-3.5 rounded-xl bg-[#0B0B0C] text-white text-left flex items-center justify-between gap-2 shadow-sm transition'
-          : 'w-full min-h-[56px] p-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 text-left flex items-center justify-between gap-2 transition';
-        btn.innerHTML = `
-          <div class="min-w-0">
-            <div class="font-extrabold text-sm truncate">${escapeHtml(sup)}</div>
-            <div class="text-xs ${isSelected ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${supItems.length} ${supItems.length === 1 ? 'item' : 'items'} to order</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${statusBadge}
-            <span class="text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-400'}">›</span>
-          </div>
-        `;
-        listEl.appendChild(btn);
-      });
-
-      // Render Selected Supplier Order Card
-      const activeSup = state.selectedSupplier;
-      const orderItems = grouped.get(activeSup) || [];
-      const plainText = formatSupplierPlainText(orderItems);
-      const isDone = state.completedSuppliers[activeSup] === true;
-      const isModified = state.completedSuppliers[activeSup] === 'modified';
-
-      detailEl.innerHTML = `
-        <div class="max-w-2xl mx-auto space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
-              <div>
-                <div class="flex items-center gap-2">
-                  <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHtml(activeSup)}</h2>
-                  ${isDone ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#15803D] text-white">✓ Copied / Done</span>` : ''}
-                  ${isModified ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">Updated • Re-copy</span>` : ''}
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">${orderItems.length} ${orderItems.length === 1 ? 'line item' : 'line items'} ready for SMS text message</p>
-              </div>
-
-              <button onclick="copySupplierOrder('${escapeJs(activeSup)}')"
-                class="w-full sm:w-auto min-h-[50px] px-5 py-2.5 rounded-xl ${
-                  isDone ? 'bg-[#15803D] hover:bg-[#16A34A]' : 'bg-[#C82333] hover:bg-[#A31B28]'
-                } text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-                <span>${isDone ? 'Copied! Copy Again' : 'Copy Order to Clipboard'}</span>
-              </button>
-            </div>
-
-            <!-- Itemized Breakdown -->
-            <div class="divide-y divide-slate-100">
-              ${orderItems.map(it => `
-                <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="font-bold text-sm text-slate-900">${escapeHtml(it.name)}</div>
-                    <div class="text-xs text-slate-400">Stocked in: ${escapeHtml(it.location)}</div>
-                  </div>
-                  <div class="shrink-0 font-extrabold text-sm px-3 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-[#15803D]/20">
-                    ${it.qty} ${escapeHtml(it.unit)}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- SMS Plain-Text Preview -->
-            <div class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">SMS Text Preview</span>
-                <button onclick="toggleSupplierComplete('${escapeJs(activeSup)}')" class="text-xs font-bold text-slate-600 underline">
-                  ${isDone ? 'Unmark complete' : 'Mark complete manually'}
-                </button>
-              </div>
-              <pre class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm font-mono text-slate-800 whitespace-pre-wrap select-all">${escapeHtml(plainText)}</pre>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    async function copySupplierOrder(supplierName) {
-      const grouped = getGroupedSupplierOrders();
-      const items = grouped.get(supplierName) || [];
-      if (items.length === 0) return;
-
-      const text = formatSupplierPlainText(items);
-      let copied = false;
-
-      if (navigator.clipboard && window.isSecureContext) {
-        try {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        } catch (e) {
-          copied = false;
-        }
-      }
-
-      if (!copied) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.top = '0';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.focus();
-          ta.select();
-          ta.setSelectionRange(0, ta.value.length);
-          copied = document.execCommand('copy');
-          document.body.removeChild(ta);
-        } catch (e) {
-          copied = false;
-        }
-      }
-
-      // Mark supplier complete visually per specification
-      state.completedSuppliers[supplierName] = true;
-      saveState();
-      renderOrdersView();
-
-      if (copied) {
-        showToast(`Copied ${supplierName} order to clipboard`);
-      } else {
-        openManualCopyModal(supplierName, text);
-      }
-    }
-
-    function toggleSupplierComplete(supplierName) {
-      if (state.completedSuppliers[supplierName] === true) {
-        delete state.completedSuppliers[supplierName];
-      } else {
-        state.completedSuppliers[supplierName] = true;
-      }
-      saveState();
-      renderOrdersView();
-    }
-
-    // =========================================================================
-    // 5. START NEW COUNT RESET CONFIRMATION
-    // =========================================================================
-    function openResetModal() {
-      const flaggedCount = state.items.filter(i => Number(i.qty) > 0).length;
-      openModal(`
-        <div class="space-y-3">
-          <div class="w-11 h-11 rounded-full bg-[#C82333]/10 text-[#C82333] flex items-center justify-center font-extrabold text-xl">↺</div>
-          <h3 class="text-lg font-extrabold text-slate-900">Start New Daily Count?</h3>
-          <p class="text-sm text-slate-600">
-            This will reset all reorder quantities (${flaggedCount} active ${flaggedCount === 1 ? 'item' : 'items'}) back to <strong>0</strong> and clear supplier completion checkmarks. Your master items, locations, and suppliers stay intact.
-          </p>
-          <div class="flex items-center justify-end gap-2.5 pt-2">
-            <button onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button onclick="confirmResetDailyCount()" class="min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] text-white font-bold text-sm hover:bg-[#A31B28]">Reset All to 0</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function confirmResetDailyCount() {
-      state.items.forEach(it => { it.qty = 0; });
-      state.completedSuppliers = {};
-      saveState();
-      closeModal();
-      if (currentTab === 'count') renderCountView();
-      if (currentTab === 'orders') renderOrdersView();
-      updateGlobalBadges();
-      showToast('All reorder quantities reset to 0');
-    }
-
-    // =========================================================================
-    // 6. TAB 3: MANAGE ITEMS, LOCATIONS, SUPPLIERS & CSV IMPORT/EXPORT
-    // =========================================================================
-    function switchManageSub(sub) {
-      manageSubTab = sub;
-      editingItemId = null;
-      ['items', 'locations', 'suppliers'].forEach(s => {
-        const btn = document.getElementById('manage-sub-' + s);
-        btn.className = s === sub
-          ? 'min-h-[44px] rounded-xl font-bold text-xs sm:text-sm bg-[#0B0B0C] text-white transition'
-          : 'min-h-[44px] rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-100 transition';
-      });
-      renderManageView();
-    }
-
-    function renderManageView() {
-      updateGlobalBadges();
-      document.getElementById('manage-count-items').textContent = state.items.length;
-      document.getElementById('manage-count-locations').textContent = state.locations.length;
-      document.getElementById('manage-count-suppliers').textContent = state.suppliers.length;
-
-      const panel = document.getElementById('manage-panel-content');
-      if (manageSubTab === 'items') {
-        renderManageItems(panel);
-      } else if (manageSubTab === 'locations') {
-        renderManageEntities(panel, 'location');
-      } else {
-        renderManageEntities(panel, 'supplier');
-      }
-    }
-
-    function renderManageItems(panel) {
-      const locOptions = state.locations.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
-      const supOptions = state.suppliers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-
-      panel.innerHTML = `
-        <div class="space-y-4">
-          <!-- Add New Item Form -->
-          <form onsubmit="handleAddItem(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
-            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500">Add New Master Item</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-              <input id="new-item-name" type="text" required placeholder="Item Name (e.g. Fresh Basil)"
-                class="lg:col-span-2 min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#C82333]" />
-              <select id="new-item-loc" required class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#C82333]">
-                ${locOptions}
-              </select>
-              <select id="new-item-sup" required class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#C82333]">
-                ${supOptions}
-              </select>
-              <input id="new-item-unit" type="text" required placeholder="Unit (Case, Bag, Tub)"
-                class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#C82333]" />
-            </div>
-            <div class="flex justify-end">
-              <button type="submit" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#15803D] hover:bg-[#16A34A] text-white font-bold text-sm transition">
-                + Add Stock Item
-              </button>
-            </div>
-          </form>
-
-          <!-- Master Item List -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-            ${state.items.map(it => {
-              if (editingItemId === it.id) {
-                return `
-                  <form onsubmit="handleSaveEditItem(event, '${it.id}')" class="p-4 bg-amber-50/60 space-y-2.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                      <input id="edit-name-${it.id}" type="text" required value="${escapeHtml(it.name)}"
-                        class="lg:col-span-2 min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm bg-white" />
-                      <select id="edit-loc-${it.id}" class="min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm bg-white">
-                        ${state.locations.map(l => `<option value="${escapeHtml(l)}" ${l === it.location ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}
-                      </select>
-                      <select id="edit-sup-${it.id}" class="min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm bg-white">
-                        ${state.suppliers.map(s => `<option value="${escapeHtml(s)}" ${s === it.supplier ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
-                      </select>
-                      <input id="edit-unit-${it.id}" type="text" required value="${escapeHtml(it.unit)}"
-                        class="min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm bg-white" />
-                    </div>
-                    <div class="flex justify-end gap-2">
-                      <button type="button" onclick="editingItemId=null; renderManageView();" class="min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs font-bold bg-white">Cancel</button>
-                      <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-[#15803D] text-white text-xs font-bold">Save Changes</button>
-                    </div>
-                  </form>
-                `;
-              }
-              return `
-                <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(it.name)}</div>
-                    <div class="text-xs text-slate-500 mt-0.5">
-                      <span class="font-semibold text-slate-700">${escapeHtml(it.location)}</span> • ${escapeHtml(it.supplier)} • <span class="font-mono">${escapeHtml(it.unit)}</span>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="editingItemId='${it.id}'; renderManageView();" class="min-h-[40px] px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">Edit</button>
-                    <button onclick="deleteMasterItem('${it.id}')" class="min-h-[40px] px-3 rounded-xl border border-red-200 hover:bg-red-50 text-xs font-bold text-[#C82333]">Delete</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function handleAddItem(e) {
-      e.preventDefault();
-      const name = document.getElementById('new-item-name').value.trim();
-      const location = document.getElementById('new-item-loc').value.trim();
-      const supplier = document.getElementById('new-item-sup').value.trim();
-      const unit = document.getElementById('new-item-unit').value.trim();
-
-      if (!name || !location || !supplier || !unit) return;
-      const duplicate = state.items.some(it => it.name.toLowerCase() === name.toLowerCase());
-      if (duplicate) {
-        showToast('Item already exists in master list');
-        return;
-      }
-
-      state.items.push({
-        id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        name,
-        location,
-        supplier,
-        unit,
-        qty: 0
-      });
-      saveState();
-      renderManageView();
-      showToast('Added ' + name);
-    }
-
-    function handleSaveEditItem(e, itemId) {
-      e.preventDefault();
-      const item = state.items.find(i => i.id === itemId);
-      if (!item) return;
-
-      const name = document.getElementById('edit-name-' + itemId).value.trim();
-      const location = document.getElementById('edit-loc-' + itemId).value.trim();
-      const supplier = document.getElementById('edit-sup-' + itemId).value.trim();
-      const unit = document.getElementById('edit-unit-' + itemId).value.trim();
-
-      const duplicate = state.items.some(it => it.id !== itemId && it.name.toLowerCase() === name.toLowerCase());
-      if (duplicate) {
-        showToast('Another item already has that name');
-        return;
-      }
-
-      item.name = name;
-      item.location = location;
-      item.supplier = supplier;
-      item.unit = unit;
-      editingItemId = null;
-      saveState();
-      renderManageView();
-      showToast('Item updated');
-    }
-
-    function deleteMasterItem(itemId) {
-      state.items = state.items.filter(i => i.id !== itemId);
-      saveState();
-      renderManageView();
-      showToast('Item removed');
-    }
-
-    function renderManageEntities(panel, type) {
-      const isLoc = type === 'location';
-      const list = isLoc ? state.locations : state.suppliers;
-      const label = isLoc ? 'Stocking Location' : 'Supplier';
-
-      panel.innerHTML = `
-        <div class="space-y-4">
-          <form onsubmit="handleAddEntity(event, '${type}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5">
-            <input id="new-entity-name" type="text" required placeholder="New ${label} name..."
-              class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#C82333]" />
-            <button type="submit" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#15803D] hover:bg-[#16A34A] text-white font-bold text-sm">
-              + Add ${label}
-            </button>
-          </form>
-
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-            ${list.map(name => {
-              const count = state.items.filter(it => (isLoc ? it.location : it.supplier) === name).length;
-              return `
-                <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3">
-                  <div>
-                    <div class="font-bold text-sm text-slate-900">${escapeHtml(name)}</div>
-                    <div class="text-xs text-slate-500">${count} ${count === 1 ? 'item' : 'items'} assigned</div>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <button onclick="openRenameEntityModal('${type}', '${escapeJs(name)}')" class="min-h-[40px] px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">Rename</button>
-                    <button onclick="attemptDeleteEntity('${type}', '${escapeJs(name)}')" class="min-h-[40px] px-3 rounded-xl border border-red-200 hover:bg-red-50 text-xs font-bold text-[#C82333]">Delete</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function handleAddEntity(e, type) {
-      e.preventDefault();
-      const val = document.getElementById('new-entity-name').value.trim();
-      if (!val) return;
-      const list = type === 'location' ? state.locations : state.suppliers;
-      if (list.some(x => x.toLowerCase() === val.toLowerCase())) {
-        showToast('Already exists');
-        return;
-      }
-      list.push(val);
-      if (type === 'location' && !state.activeLocation) state.activeLocation = val;
-      saveState();
-      renderManageView();
-      showToast('Added ' + val);
-    }
-
-    function openRenameEntityModal(type, oldName) {
-      openModal(`
-        <form onsubmit="confirmRenameEntity(event, '${type}', '${escapeJs(oldName)}')" class="space-y-3">
-          <h3 class="text-lg font-extrabold text-slate-900">Rename ${type === 'location' ? 'Location' : 'Supplier'}</h3>
-          <input id="rename-entity-input" type="text" required value="${escapeHtml(oldName)}"
-            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 rounded-xl border border-slate-300 font-bold text-sm">Cancel</button>
-            <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-[#0B0B0C] text-white font-bold text-sm">Save Name</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function confirmRenameEntity(e, type, oldName) {
-      e.preventDefault();
-      const newName = document.getElementById('rename-entity-input').value.trim();
-      if (!newName || newName === oldName) {
-        closeModal();
-        return;
-      }
-      const list = type === 'location' ? state.locations : state.suppliers;
-      if (list.some(x => x.toLowerCase() === newName.toLowerCase())) {
-        showToast('Name already in use');
-        return;
-      }
-      const idx = list.indexOf(oldName);
-      if (idx !== -1) list[idx] = newName;
-
-      state.items.forEach(it => {
-        if (type === 'location' && it.location === oldName) it.location = newName;
-        if (type === 'supplier' && it.supplier === oldName) it.supplier = newName;
-      });
-      if (type === 'location' && state.activeLocation === oldName) state.activeLocation = newName;
-
-      saveState();
-      closeModal();
-      renderManageView();
-      showToast('Renamed to ' + newName);
-    }
-
-    function attemptDeleteEntity(type, name) {
-      const isLoc = type === 'location';
-      const list = isLoc ? state.locations : state.suppliers;
-      const assigned = state.items.filter(it => (isLoc ? it.location : it.supplier) === name);
-
-      if (assigned.length === 0) {
-        if (isLoc) {
-          state.locations = state.locations.filter(l => l !== name);
-          if (state.activeLocation === name) state.activeLocation = state.locations[0] || '';
-        } else {
-          state.suppliers = state.suppliers.filter(s => s !== name);
-        }
-        saveState();
-        renderManageView();
-        showToast('Deleted ' + name);
-        return;
-      }
-
-      const alternatives = list.filter(x => x !== name);
-      if (alternatives.length === 0) {
-        showToast('Create another ' + type + ' first before deleting this one');
-        return;
-      }
-
-      openModal(`
-        <form onsubmit="confirmReassignAndDelete(event, '${type}', '${escapeJs(name)}')" class="space-y-3">
-          <h3 class="text-lg font-extrabold text-slate-900">Reassign ${assigned.length} Items &amp; Delete</h3>
-          <p class="text-sm text-slate-600">
-            <strong>${escapeHtml(name)}</strong> currently has <strong>${assigned.length}</strong> assigned ${assigned.length === 1 ? 'item' : 'items'}. Move them to:
-          </p>
-          <select id="reassign-target-select" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm bg-white">
-            ${alternatives.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
-          </select>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 rounded-xl border border-slate-300 font-bold text-sm">Cancel</button>
-            <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-[#C82333] text-white font-bold text-sm">Reassign &amp; Delete</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function confirmReassignAndDelete(e, type, oldName) {
-      e.preventDefault();
-      const target = document.getElementById('reassign-target-select').value;
-      const isLoc = type === 'location';
-
-      state.items.forEach(it => {
-        if (isLoc && it.location === oldName) it.location = target;
-        if (!isLoc && it.supplier === oldName) it.supplier = target;
-      });
-
-      if (isLoc) {
-        state.locations = state.locations.filter(l => l !== oldName);
-        if (state.activeLocation === oldName) state.activeLocation = target;
-      } else {
-        state.suppliers = state.suppliers.filter(s => s !== oldName);
-      }
-
-      saveState();
-      closeModal();
-      renderManageView();
-      showToast(`Reassigned to ${target} & deleted ${oldName}`);
-    }
-
-    // =========================================================================
-    // 7. RFC-4180 CSV EXPORT & OVERWRITE BULK IMPORT
-    // =========================================================================
-    function csvEscape(val) {
-      const str = String(val ?? '');
-      if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
-        return '"' + str.replace(/"/g, '""') + '"';
-      }
-      return str;
-    }
-
-    function exportCSV() {
-      const header = ['Item Name', 'Stocking Location', 'Supplier', 'Unit'];
-      // Export grouped by stocking location in exact shelf order
-      const orderedItems = [];
-      state.locations.forEach(loc => {
-        state.items.filter(it => it.location === loc).forEach(it => orderedItems.push(it));
-      });
-      state.items.forEach(it => {
-        if (!orderedItems.includes(it)) orderedItems.push(it);
-      });
-
-      const lines = [header.join(',')];
-      orderedItems.forEach(it => {
-        lines.push([csvEscape(it.name), csvEscape(it.location), csvEscape(it.supplier), csvEscape(it.unit)].join(','));
-      });
-
-      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'barracos-stock-master.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Exported barracos-stock-master.csv');
-    }
-
-    function parseCSV(text) {
-      const clean = text.replace(/^﻿/, '');
-      const rows = [];
-      let row = [];
-      let cell = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < clean.length; i++) {
-        const ch = clean[i];
-        const next = clean[i + 1];
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            cell += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            cell += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ',') {
-            row.push(cell.trim());
-            cell = '';
-          } else if (ch === '\r' && next === '\n') {
-            row.push(cell.trim());
-            rows.push(row);
-            row = [];
-            cell = '';
-            i++;
-          } else if (ch === '\n' || ch === '\r') {
-            row.push(cell.trim());
-            rows.push(row);
-            row = [];
-            cell = '';
-          } else {
-            cell += ch;
-          }
-        }
-      }
-      if (cell.length > 0 || row.length > 0) {
-        row.push(cell.trim());
-        rows.push(row);
-      }
-      return rows.filter(r => r.some(c => c !== ''));
-    }
-
-    function handleCSVFileSelect(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rows = parseCSV(String(reader.result || ''));
-        if (rows.length < 2) {
-          showToast('CSV file appears empty');
-          return;
-        }
-
-        // Skip header row if it matches expected labels
-        const first = rows[0].map(c => c.toLowerCase());
-        const startIdx = (first[0].includes('item') || first[1].includes('location')) ? 1 : 0;
-
-        const seenNames = new Set();
-        const newLocations = [];
-        const newSuppliers = [];
-        const newItems = [];
-
-        for (let i = startIdx; i < rows.length; i++) {
-          const [rawName, rawLoc, rawSup, rawUnit] = rows[i];
-          const name = (rawName || '').trim();
-          const location = (rawLoc || '').trim();
-          const supplier = (rawSup || '').trim();
-          const unit = (rawUnit || 'Each').trim();
-
-          if (!name || !location || !supplier) continue;
-          const key = name.toLowerCase();
-          if (seenNames.has(key)) continue;
-          seenNames.add(key);
-
-          // Normalize case against already-seen locations/suppliers
-          let canonLoc = newLocations.find(l => l.toLowerCase() === location.toLowerCase());
-          if (!canonLoc) {
-            canonLoc = location;
-            newLocations.push(canonLoc);
-          }
-
-          let canonSup = newSuppliers.find(s => s.toLowerCase() === supplier.toLowerCase());
-          if (!canonSup) {
-            canonSup = supplier;
-            newSuppliers.push(canonSup);
-          }
-
-          newItems.push({
-            id: 'csv_' + i + '_' + Math.random().toString(36).slice(2, 6),
-            name,
-            location: canonLoc,
-            supplier: canonSup,
-            unit,
-            qty: 0
-          });
-        }
-
-        if (newItems.length === 0) {
-          showToast('No valid rows found in CSV');
-          return;
-        }
-
-        openModal(`
-          <div class="space-y-3">
-            <h3 class="text-lg font-extrabold text-slate-900">Overwrite Master Stock List?</h3>
-            <p class="text-sm text-slate-600">
-              Parsed <strong>${newItems.length}</strong> unique items across <strong>${newLocations.length}</strong> locations and <strong>${newSuppliers.length}</strong> suppliers. Uploading will replace your current master list and reset daily counts.
-            </p>
-            <div class="flex justify-end gap-2 pt-2">
-              <button onclick="closeModal()" class="min-h-[44px] px-4 rounded-xl border border-slate-300 font-bold text-sm">Cancel</button>
-              <button id="confirm-csv-btn" class="min-h-[44px] px-4 rounded-xl bg-[#C82333] text-white font-bold text-sm">Overwrite Master List</button>
-            </div>
-          </div>
-        `);
-
-        document.getElementById('confirm-csv-btn').onclick = () => {
-          state = {
-            items: newItems,
-            locations: newLocations,
-            suppliers: newSuppliers,
-            completedSuppliers: {},
-            activeLocation: newLocations[0] || '',
-            selectedSupplier: ''
-          };
-          saveState();
-          closeModal();
-          renderManageView();
-          showToast(`Imported ${newItems.length} items from CSV`);
-        };
-      };
-      reader.readAsText(file);
-    }
-
-    // =========================================================================
-    // 8. MODALS, TOASTS, ESCAPING & SERVICE WORKER REGISTRATION
-    // =========================================================================
-    function openManualCopyModal(supplierName, text) {
-      openModal(`
-        <div class="space-y-3">
-          <h3 class="text-lg font-extrabold text-slate-900">Copy Order for ${escapeHtml(supplierName)}</h3>
-          <p class="text-xs text-slate-500">Tap inside the box below to select all and copy into your texting app:</p>
-          <textarea readonly rows="8" onclick="this.select()" class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50">${escapeHtml(text)}</textarea>
-          <div class="flex justify-end">
-            <button onclick="closeModal()" class="min-h-[44px] px-5 rounded-xl bg-[#0B0B0C] text-white font-bold text-sm">Done</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function openModal(html) {
-      document.getElementById('modal-box').innerHTML = html;
-      document.getElementById('modal-backdrop').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('modal-backdrop').classList.add('hidden');
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toast-inner').textContent = msg;
-      el.classList.remove('opacity-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
-    }
-
-    function escapeHtml(str) {
+    function escapeHTML(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -1584,19 +728,1764 @@
         .replace(/'/g, '&#39;');
     }
 
-    function escapeJs(str) {
-      return String(str ?? '').replace(/\/g, '\\').replace(/'/g, "\'");
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+      if (!banner || !msgEl || !iconEl) return;
+
+      msgEl.textContent = message;
+      iconEl.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+        type === 'error' ? 'bg-[#C82333]' :
+        type === 'warn' ? 'bg-amber-400' :
+        'bg-[#15803D]'
+      );
+
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
     }
 
-    // Register external Service Worker when hosted over HTTPS / localhost (GitHub Pages)
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // =========================================================================
+    // 5. NAVIGATION & TOP BADGES
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const tabs = ['count', 'orders', 'manage'];
+
+      tabs.forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('nav-' + t);
+        if (!view || !btn) return;
+
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          view.classList.add('flex');
+          btn.className = 'nav-tab flex-1 min-w-0 min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold leading-tight transition-all flex items-center justify-center gap-1 bg-[#C82333] text-white shadow-sm';
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          view.classList.add('hidden');
+          view.classList.remove('flex');
+          btn.className = 'nav-tab flex-1 min-w-0 min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold leading-tight transition-all flex items-center justify-center gap-1 text-zinc-300 hover:text-white';
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+
+      if (tabName === 'count') renderCountView();
+      if (tabName === 'orders') renderOrdersView();
+      if (tabName === 'manage') renderManageView();
+      updateOrdersBadge();
+    }
+
+    function getActiveSupplierGroups() {
+      const groups = new Map();
+      state.items.forEach(item => {
+        if (item.qty > 0) {
+          if (!groups.has(item.supplier)) {
+            groups.set(item.supplier, []);
+          }
+          groups.get(item.supplier).push(item);
+        }
+      });
+      return groups;
+    }
+
+    function updateOrdersBadge() {
+      const badge = document.getElementById('nav-orders-badge');
+      if (!badge) return;
+      const supplierCount = getActiveSupplierGroups().size;
+      badge.textContent = String(supplierCount);
+      if (supplierCount > 0) {
+        badge.className = 'px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-[#15803D] text-white shrink-0';
+      } else {
+        badge.className = 'px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-zinc-800 text-zinc-300 shrink-0';
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB 1: DAILY COUNT RENDERING & QUANTITY UPDATES
+    // =========================================================================
+    function selectLocation(locationName) {
+      state.selectedLocation = locationName;
+      saveState();
+      renderCountView();
+    }
+
+    function toggleFlaggedOnly() {
+      state.showFlaggedOnly = !state.showFlaggedOnly;
+      renderCountView();
+    }
+
+    function handleCountSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !val.trim());
+      }
+      renderCountItemsOnly();
+    }
+
+    function clearCountSearch() {
+      state.searchQuery = '';
+      const input = document.getElementById('count-search-input');
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderCountItemsOnly();
+    }
+
+    function adjustItemQty(itemId, delta) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      const nextQty = sanitizeQty(item.qty + delta);
+      setItemQty(itemId, nextQty);
+    }
+
+    function setItemQty(itemId, rawValue) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      const prevQty = item.qty;
+      const nextQty = sanitizeQty(rawValue);
+      if (prevQty === nextQty) {
+        // Re-sync input display if user typed negative or invalid chars
+        const inputEl = document.getElementById('qty-input-' + itemId);
+        if (inputEl) inputEl.value = formatQty(nextQty);
+        return;
+      }
+
+      item.qty = nextQty;
+
+      // Invalidate supplier completed badge if this supplier was already copied
+      if (state.supplierOrderStatus[item.supplier] === 'completed') {
+        state.supplierOrderStatus[item.supplier] = 'modified';
+      }
+
+      // Clean up status if supplier now has 0 items to order
+      const stillHasItems = state.items.some(i => i.supplier === item.supplier && i.qty > 0);
+      if (!stillHasItems) {
+        delete state.supplierOrderStatus[item.supplier];
+      }
+
+      saveState();
+      updateOrdersBadge();
+      renderCountView();
+    }
+
+    function renderCountView() {
+      if (!state.locations.includes(state.selectedLocation)) {
+        state.selectedLocation = state.locations[0] || '';
+      }
+
+      const totalFlagged = state.items.filter(i => i.qty > 0).length;
+      const railSummary = document.getElementById('rail-summary-sub');
+      const railTotalBadge = document.getElementById('rail-total-flagged');
+      if (railSummary) {
+        railSummary.textContent = `${totalFlagged} ${totalFlagged === 1 ? 'item' : 'items'} flagged today`;
+      }
+      if (railTotalBadge) {
+        railTotalBadge.textContent = String(totalFlagged);
+      }
+
+      // Render Location Rail / Horizontal Pill Bar
+      const navList = document.getElementById('locations-nav-list');
+      if (navList) {
+        navList.innerHTML = state.locations.map(loc => {
+          const isSelected = loc === state.selectedLocation;
+          const locItems = state.items.filter(i => i.location === loc);
+          const flaggedInLoc = locItems.filter(i => i.qty > 0).length;
+
+          return `
+            <button
+              type="button"
+              onclick="selectLocation('${escapeHTML(loc).replace(/'/g, "\\'")}')"
+              role="option"
+              aria-selected="${isSelected}"
+              class="shrink-0 md:w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 ${
+                isSelected
+                  ? 'bg-[#C82333] text-white border-[#C82333] shadow-sm font-bold'
+                  : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200 font-semibold'
+              }"
+            >
+              <span class="text-xs sm:text-sm truncate">${escapeHTML(loc)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${
+                flaggedInLoc > 0
+                  ? (isSelected ? 'bg-white text-[#C82333]' : 'bg-[#15803D] text-white')
+                  : (isSelected ? 'bg-red-800 text-red-100' : 'bg-slate-100 text-slate-500')
+              }">
+                ${flaggedInLoc > 0 ? flaggedInLoc : locItems.length}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Update Flagged Only Toggle visual state
+      const toggleBtn = document.getElementById('btn-toggle-flagged');
+      const flaggedDot = document.getElementById('flagged-dot');
+      const flaggedCountEl = document.getElementById('flagged-only-count');
+      if (flaggedCountEl) flaggedCountEl.textContent = String(totalFlagged);
+      if (toggleBtn && flaggedDot) {
+        if (state.showFlaggedOnly) {
+          toggleBtn.className = 'min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 bg-emerald-50 border-[#15803D] text-[#15803D]';
+          flaggedDot.className = 'w-2 h-2 rounded-full bg-[#15803D]';
+        } else {
+          toggleBtn.className = 'min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
+          flaggedDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        }
+      }
+
+      renderCountItemsOnly();
+    }
+
+    function renderCountItemsOnly() {
+      const container = document.getElementById('count-items-container');
+      const titleEl = document.getElementById('active-location-title');
+      const countPillEl = document.getElementById('active-location-count-pill');
+      if (!container) return;
+
+      const rawQuery = state.searchQuery.trim();
+      const searchAllLocations = rawQuery.toLowerCase().startsWith('all:');
+      const cleanQuery = (searchAllLocations ? rawQuery.slice(4) : rawQuery).trim().toLowerCase();
+      const canReorder = !searchAllLocations && !cleanQuery && !state.showFlaggedOnly;
+
+      let filteredItems = state.items.filter(item => {
+        if (!searchAllLocations && !state.showFlaggedOnly && item.location !== state.selectedLocation) {
+          return false;
+        }
+        if (state.showFlaggedOnly && !searchAllLocations && !cleanQuery && item.location !== state.selectedLocation) {
+          // Keep scoped to selected location unless searching globally
+          return false;
+        }
+        if (state.showFlaggedOnly && item.qty <= 0) {
+          return false;
+        }
+        if (cleanQuery) {
+          const hay = `${item.name} ${item.supplier} ${item.unit} ${item.location}`.toLowerCase();
+          if (!hay.includes(cleanQuery)) return false;
+        }
+        return true;
+      });
+
+      if (titleEl) {
+        titleEl.textContent = searchAllLocations
+          ? 'All Stocking Locations'
+          : (state.selectedLocation || 'No Location Selected');
+      }
+      if (countPillEl) {
+        countPillEl.textContent = `${filteredItems.length} ${filteredItems.length === 1 ? 'item' : 'items'}`;
+      }
+
+      if (filteredItems.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center max-w-md mx-auto mt-6 shadow-xs">
+            <p class="text-base font-extrabold text-slate-800">No matching stock items</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              ${state.showFlaggedOnly
+                ? 'No items have a reorder quantity in this view yet.'
+                : 'Try clearing your search filter or adding items in Manage.'}
+            </p>
+            ${state.showFlaggedOnly || cleanQuery ? `
+              <button
+                type="button"
+                onclick="state.showFlaggedOnly = false; clearCountSearch(); renderCountView();"
+                class="mt-4 min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] text-white text-xs sm:text-sm font-bold"
+              >Reset Filters</button>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      const reorderBannerHTML = !canReorder && filteredItems.length > 1 ? `
+        <div class="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between gap-2">
+          <span>Clear search/filters to drag &amp; reorder shelf sequence.</span>
+        </div>
+      ` : '';
+
+      container.innerHTML = reorderBannerHTML + filteredItems.map((item, idx) => {
+        const isFlagged = item.qty > 0;
+        const isFirst = idx === 0;
+        const isLast = idx === filteredItems.length - 1;
+
+        const gripControlHTML = canReorder ? `
+          <div class="flex items-center gap-0.5 shrink-0 -ml-1">
+            <div
+              role="button"
+              tabindex="0"
+              aria-label="Drag to reorder ${escapeHTML(item.name)}"
+              title="Drag to reorder shelf order"
+              data-drag-handle="${item.id}"
+              onpointerdown="startItemDrag(event, '${item.id}')"
+              class="drag-handle w-11 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:bg-red-50 active:text-[#C82333] transition-colors"
+            >
+              <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 20 20" fill="currentColor">
+                <circle cx="7" cy="4.5" r="1.5" />
+                <circle cx="13" cy="4.5" r="1.5" />
+                <circle cx="7" cy="10" r="1.5" />
+                <circle cx="13" cy="10" r="1.5" />
+                <circle cx="7" cy="15.5" r="1.5" />
+                <circle cx="13" cy="15.5" r="1.5" />
+              </svg>
+            </div>
+            <div class="hidden sm:flex flex-col gap-0.5">
+              <button
+                type="button"
+                onclick="moveItemInLocation('${item.id}', -1)"
+                ${isFirst ? 'disabled' : ''}
+                aria-label="Move ${escapeHTML(item.name)} up"
+                title="Move up"
+                class="w-6 h-5 rounded-md flex items-center justify-center text-[10px] font-bold transition-colors ${
+                  isFirst ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-slate-800 hover:bg-slate-100'
+                }"
+              >▲</button>
+              <button
+                type="button"
+                onclick="moveItemInLocation('${item.id}', 1)"
+                ${isLast ? 'disabled' : ''}
+                aria-label="Move ${escapeHTML(item.name)} down"
+                title="Move down"
+                class="w-6 h-5 rounded-md flex items-center justify-center text-[10px] font-bold transition-colors ${
+                  isLast ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-slate-800 hover:bg-slate-100'
+                }"
+              >▼</button>
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div
+            data-item-card="${item.id}"
+            class="count-item-card bg-white rounded-2xl border transition-shadow p-3 sm:p-4 shadow-2xs flex items-center justify-between gap-2.5 sm:gap-3 ${
+              isFlagged
+                ? 'border-[#15803D] ring-1 ring-[#15803D]/25 bg-emerald-50/20'
+                : 'border-slate-200'
+            }"
+          >
+            ${gripControlHTML}
+
+            <!-- Item Metadata -->
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">${escapeHTML(item.name)}</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  ${escapeHTML(item.unit)}
+                </span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-[#C82333] border border-red-100">
+                  ${escapeHTML(item.supplier)}
+                </span>
+                ${searchAllLocations ? `
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-zinc-900 text-white">
+                    ${escapeHTML(item.location)}
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Glove-Friendly >=48px Quantity Stepper Controls -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="adjustItemQty('${item.id}', -1)"
+                aria-label="Decrease reorder quantity for ${escapeHTML(item.name)}"
+                class="w-12 h-12 rounded-xl border font-extrabold text-xl flex items-center justify-center transition-colors ${
+                  isFlagged
+                    ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100 active:bg-slate-200'
+                    : 'bg-slate-50 border-slate-200 text-slate-400'
+                }"
+              >−</button>
+
+              <input
+                type="number"
+                id="qty-input-${item.id}"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                value="${formatQty(item.qty)}"
+                aria-label="Reorder quantity for ${escapeHTML(item.name)}"
+                onfocus="this.select()"
+                onchange="setItemQty('${item.id}', this.value)"
+                class="w-14 sm:w-16 h-12 rounded-xl border text-center font-extrabold text-base sm:text-lg focus:outline-none transition-colors select-text ${
+                  isFlagged
+                    ? 'bg-emerald-50 border-[#15803D] text-[#15803D]'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 focus:bg-white focus:border-[#C82333]'
+                }"
+              />
+
+              <button
+                type="button"
+                onclick="adjustItemQty('${item.id}', 1)"
+                aria-label="Increase reorder quantity for ${escapeHTML(item.name)}"
+                class="w-12 h-12 rounded-xl font-extrabold text-xl flex items-center justify-center transition-colors shadow-2xs ${
+                  isFlagged
+                    ? 'bg-[#15803D] hover:bg-emerald-800 active:bg-emerald-900 text-white'
+                    : 'bg-zinc-900 hover:bg-zinc-800 active:bg-black text-white'
+                }"
+              >+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6B. POINTER / TOUCH DRAG-AND-DROP REORDERING WITHIN EACH LOCATION
+    // =========================================================================
+    let activeDrag = null;
+
+    function moveItemInLocation(itemId, direction) {
+      const locItems = state.items.filter(i => i.location === state.selectedLocation);
+      const currentIdx = locItems.findIndex(i => i.id === itemId);
+      const targetIdx = currentIdx + direction;
+      if (currentIdx === -1 || targetIdx < 0 || targetIdx >= locItems.length) return;
+
+      const reordered = [...locItems];
+      const [moved] = reordered.splice(currentIdx, 1);
+      reordered.splice(targetIdx, 0, moved);
+
+      applyLocationItemOrder(state.selectedLocation, reordered.map(i => i.id));
+      renderCountItemsOnly();
+    }
+
+    function applyLocationItemOrder(locationName, orderedIds) {
+      const idToItem = new Map(state.items.map(it => [it.id, it]));
+      const orderedLocItems = orderedIds.map(id => idToItem.get(id)).filter(Boolean);
+      let cursor = 0;
+
+      state.items = state.items.map(it => {
+        if (it.location === locationName) {
+          return orderedLocItems[cursor++] || it;
+        }
+        return it;
+      });
+
+      saveState();
+    }
+
+    function startItemDrag(event, itemId) {
+      if (event.button !== undefined && event.button !== 0) return;
+      const container = document.getElementById('count-items-container');
+      if (!container) return;
+
+      const cardEl = container.querySelector(`[data-item-card="${itemId}"]`);
+      if (!cardEl) return;
+
+      event.preventDefault();
+
+      const cardRect = cardEl.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+
+      // Create visual placeholder gap matching card height
+      const placeholder = document.createElement('div');
+      placeholder.className = 'rounded-2xl border-2 border-dashed border-[#C82333] bg-red-50/60 transition-none';
+      placeholder.style.height = cardRect.height + 'px';
+
+      // Create floating clone that follows pointer smoothly
+      const ghost = cardEl.cloneNode(true);
+      ghost.style.position = 'fixed';
+      ghost.style.left = cardRect.left + 'px';
+      ghost.style.top = cardRect.top + 'px';
+      ghost.style.width = cardRect.width + 'px';
+      ghost.style.zIndex = '60';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.boxShadow = '0 18px 34px -8px rgba(15, 23, 42, 0.28), 0 0 0 2px #C82333';
+      ghost.style.transform = 'scale(1.015)';
+      ghost.style.opacity = '0.97';
+
+      cardEl.parentNode.insertBefore(placeholder, cardEl);
+      cardEl.style.display = 'none';
+      document.body.appendChild(ghost);
+
+      activeDrag = {
+        pointerId: event.pointerId,
+        itemId,
+        container,
+        containerRect,
+        cardEl,
+        placeholder,
+        ghost,
+        offsetY: event.clientY - cardRect.top,
+        lastClientY: event.clientY,
+        autoScrollRaf: null
+      };
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch (e) {
+        // Fallback to window listeners below
+      }
+
+      window.addEventListener('pointermove', onItemDragMove, { passive: false });
+      window.addEventListener('pointerup', onItemDragEnd);
+      window.addEventListener('pointercancel', onItemDragEnd);
+
+      const stepAutoScroll = () => {
+        if (!activeDrag) return;
+        const rect = activeDrag.container.getBoundingClientRect();
+        const edgeZone = 64;
+        const y = activeDrag.lastClientY;
+
+        if (y < rect.top + edgeZone) {
+          const intensity = Math.max(2, Math.round(((rect.top + edgeZone) - y) / 6));
+          activeDrag.container.scrollTop -= intensity;
+          updatePlaceholderPosition(y);
+        } else if (y > rect.bottom - edgeZone) {
+          const intensity = Math.max(2, Math.round((y - (rect.bottom - edgeZone)) / 6));
+          activeDrag.container.scrollTop += intensity;
+          updatePlaceholderPosition(y);
+        }
+
+        activeDrag.autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+      };
+
+      activeDrag.autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+    }
+
+    function updatePlaceholderPosition(clientY) {
+      if (!activeDrag) return;
+      const { container, placeholder, cardEl } = activeDrag;
+      const siblings = Array.from(container.querySelectorAll('.count-item-card')).filter(el => el !== cardEl);
+
+      let insertBeforeEl = null;
+      for (const sib of siblings) {
+        const box = sib.getBoundingClientRect();
+        const midpoint = box.top + box.height / 2;
+        if (clientY < midpoint) {
+          insertBeforeEl = sib;
+          break;
+        }
+      }
+
+      if (insertBeforeEl) {
+        if (placeholder.nextSibling !== insertBeforeEl) {
+          container.insertBefore(placeholder, insertBeforeEl);
+        }
+      } else {
+        container.appendChild(placeholder);
+      }
+    }
+
+    function onItemDragMove(event) {
+      if (!activeDrag) return;
+      if (event.pointerId !== undefined && activeDrag.pointerId !== undefined && event.pointerId !== activeDrag.pointerId) {
+        return;
+      }
+      event.preventDefault();
+
+      activeDrag.lastClientY = event.clientY;
+      activeDrag.ghost.style.top = (event.clientY - activeDrag.offsetY) + 'px';
+      updatePlaceholderPosition(event.clientY);
+    }
+
+    function onItemDragEnd(event) {
+      if (!activeDrag) return;
+      if (event && event.pointerId !== undefined && activeDrag.pointerId !== undefined && event.pointerId !== activeDrag.pointerId) {
+        return;
+      }
+
+      const { container, cardEl, placeholder, ghost, autoScrollRaf } = activeDrag;
+      if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+
+      window.removeEventListener('pointermove', onItemDragMove);
+      window.removeEventListener('pointerup', onItemDragEnd);
+      window.removeEventListener('pointercancel', onItemDragEnd);
+
+      // Place hidden original card where placeholder sits, then remove ghost & placeholder
+      if (placeholder.parentNode) {
+        placeholder.parentNode.insertBefore(cardEl, placeholder);
+        placeholder.parentNode.removeChild(placeholder);
+      }
+      cardEl.style.display = '';
+      if (ghost.parentNode) {
+        ghost.parentNode.removeChild(ghost);
+      }
+
+      // Read final DOM card order for the current location and persist
+      const orderedIds = Array.from(container.querySelectorAll('.count-item-card'))
+        .map(el => el.getAttribute('data-item-card'))
+        .filter(Boolean);
+
+      activeDrag = null;
+
+      if (orderedIds.length > 0) {
+        applyLocationItemOrder(state.selectedLocation, orderedIds);
+        renderCountItemsOnly();
+        showToast('Updated shelf order', 'success');
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB 2: SUPPLIER ORDERS & CLIPBOARD SMS COPY
+    // =========================================================================
+    function selectSupplierForOrder(supplierName) {
+      state.selectedSupplier = supplierName;
+      saveState();
+      renderOrdersView();
+    }
+
+    function toggleSupplierCompleted(supplierName) {
+      const current = state.supplierOrderStatus[supplierName];
+      if (current === 'completed') {
+        delete state.supplierOrderStatus[supplierName];
+        showToast(`Unmarked ${supplierName}`, 'warn');
+      } else {
+        state.supplierOrderStatus[supplierName] = 'completed';
+        showToast(`${supplierName} marked complete`, 'success');
+      }
+      saveState();
+      renderOrdersView();
+    }
+
+    function formatSupplierClipboardText(supplierName, items) {
+      // Simple list format requested: "2 Case - Whole Milk Mozzarella Loaf"
+      return items
+        .map(it => `${formatQty(it.qty)} ${it.unit} - ${it.name}`)
+        .join('\n');
+    }
+
+    async function copySupplierOrder(supplierName) {
+      const groups = getActiveSupplierGroups();
+      const items = groups.get(supplierName) || [];
+      if (items.length === 0) return;
+
+      const textToCopy = formatSupplierClipboardText(supplierName, items);
+
+      // Mark supplier visually complete immediately upon tapping Copy
+      state.supplierOrderStatus[supplierName] = 'completed';
+      saveState();
+      renderOrdersView();
+
+      let copied = false;
+
+      // Path 1: Modern Async Clipboard API
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      // Path 2: Synchronous off-screen textarea fallback (for Android WebViews / iOS Safari)
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '0';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        showToast(`Copied ${supplierName} order (${items.length} items) — ready to paste!`, 'success');
+      } else {
+        // Path 3: Manual Selectable Modal if strict webview blocks clipboard APIs
+        openManualCopyModal(supplierName, textToCopy);
+      }
+    }
+
+    function openManualCopyModal(supplierName, text) {
+      openModal({
+        title: `Copy Order — ${supplierName}`,
+        bodyHTML: `
+          <p class="text-xs sm:text-sm text-slate-600">
+            Your browser restricted automatic clipboard access. Tap the box below, choose <strong>Select All → Copy</strong>, and paste into your texting app:
+          </p>
+          <textarea
+            id="manual-copy-textarea"
+            readonly
+            rows="8"
+            onclick="this.select(); this.setSelectionRange(0, this.value.length);"
+            class="w-full p-3 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs sm:text-sm text-slate-900 focus:outline-none select-all"
+          >${escapeHTML(text)}</textarea>
+        `,
+        footerHTML: `
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="min-h-[44px] px-5 py-2 rounded-xl bg-[#15803D] text-white text-sm font-bold"
+          >Done</button>
+        `
+      });
+      setTimeout(() => {
+        const ta = document.getElementById('manual-copy-textarea');
+        if (ta) {
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+        }
+      }, 60);
+    }
+
+    function renderOrdersView() {
+      const groups = getActiveSupplierGroups();
+      const supplierNames = Array.from(groups.keys());
+      const countBadge = document.getElementById('orders-supplier-count');
+      const listEl = document.getElementById('supplier-orders-list');
+      const detailEl = document.getElementById('order-detail-pane');
+
+      if (countBadge) countBadge.textContent = String(supplierNames.length);
+
+      if (supplierNames.length === 0) {
+        state.selectedSupplier = null;
+        if (listEl) {
+          listEl.innerHTML = `
+            <div class="p-6 text-center text-xs sm:text-sm text-slate-500">
+              No suppliers have items flagged yet.
+            </div>
+          `;
+        }
+        if (detailEl) {
+          detailEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center max-w-md mx-auto mt-6 shadow-xs">
+              <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#C82333] flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Your Daily Order List is Empty</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                Walk your stocking locations in <strong>Daily Count</strong> and mark reorder quantities. Suppliers will automatically group here.
+              </p>
+              <button
+                type="button"
+                onclick="switchTab('count')"
+                class="mt-5 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#C82333] hover:bg-red-700 text-white text-sm font-bold shadow-xs"
+              >Go to Daily Count</button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      if (!state.selectedSupplier || !groups.has(state.selectedSupplier)) {
+        state.selectedSupplier = supplierNames[0];
+      }
+
+      // Render Supplier Cards on Left
+      if (listEl) {
+        listEl.innerHTML = supplierNames.map(sup => {
+          const items = groups.get(sup) || [];
+          const isSelected = sup === state.selectedSupplier;
+          const status = state.supplierOrderStatus[sup]; // 'completed' | 'modified' | undefined
+
+          let statusPill = '';
+          if (status === 'completed') {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#15803D] text-white">✓ Copied / Done</span>`;
+          } else if (status === 'modified') {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">Updated • Re-copy</span>`;
+          } else {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Pending</span>`;
+          }
+
+          return `
+            <button
+              type="button"
+              onclick="selectSupplierForOrder('${escapeHTML(sup).replace(/'/g, "\\'")}')"
+              class="w-full min-h-[64px] p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 ${
+                isSelected
+                  ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                  : status === 'completed'
+                    ? 'bg-emerald-50/50 hover:bg-emerald-50 text-slate-900 border-[#15803D]/50'
+                    : 'bg-white hover:bg-slate-50 text-slate-900 border-slate-200'
+              }"
+            >
+              <div class="min-w-0">
+                <p class="text-sm sm:text-base font-extrabold truncate">${escapeHTML(sup)}</p>
+                <p class="text-xs mt-0.5 ${isSelected ? 'text-zinc-300' : 'text-slate-500'}">
+                  ${items.length} ${items.length === 1 ? 'item' : 'items'} to order
+                </p>
+              </div>
+              <div class="shrink-0 flex flex-col items-end gap-1">
+                ${statusPill}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Render Selected Supplier Detail & Copy Box on Right
+      const activeItems = groups.get(state.selectedSupplier) || [];
+      const activeStatus = state.supplierOrderStatus[state.selectedSupplier];
+      const previewText = formatSupplierClipboardText(state.selectedSupplier, activeItems);
+
+      if (detailEl) {
+        detailEl.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <!-- Supplier Action Header Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900">${escapeHTML(state.selectedSupplier)}</h2>
+                    ${
+                      activeStatus === 'completed'
+                        ? '<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#15803D] text-white">✓ Copied / Done</span>'
+                        : activeStatus === 'modified'
+                          ? '<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">Updated • Re-copy</span>'
+                          : ''
+                    }
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    ${activeItems.length} ${activeItems.length === 1 ? 'line item' : 'line items'} ready for SMS text message
+                  </p>
+                </div>
+
+                <!-- Manual Complete Toggle -->
+                <button
+                  type="button"
+                  onclick="toggleSupplierCompleted('${escapeHTML(state.selectedSupplier).replace(/'/g, "\\'")}')"
+                  class="min-h-[42px] px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
+                    activeStatus === 'completed'
+                      ? 'bg-emerald-50 border-[#15803D] text-[#15803D]'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }"
+                >
+                  ${activeStatus === 'completed' ? '✓ Marked Complete' : 'Mark Complete'}
+                </button>
+              </div>
+
+              <!-- Primary One-Tap Copy Button -->
+              <button
+                type="button"
+                onclick="copySupplierOrder('${escapeHTML(state.selectedSupplier).replace(/'/g, "\\'")}')"
+                class="w-full min-h-[54px] px-5 py-3 rounded-xl font-extrabold text-sm sm:text-base text-white shadow-md transition-all flex items-center justify-center gap-2.5 ${
+                  activeStatus === 'completed'
+                    ? 'bg-[#15803D] hover:bg-emerald-800 active:bg-emerald-900'
+                    : 'bg-[#C82333] hover:bg-red-700 active:bg-red-800'
+                }"
+              >
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span>${activeStatus === 'completed' ? 'Copy Order Again' : 'Copy Order to Clipboard'}</span>
+              </button>
+            </div>
+
+            <!-- Itemized Breakdown -->
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Order Details</span>
+                <span class="text-xs font-semibold text-slate-400">Qty &amp; Unit — Item</span>
+              </div>
+              <div class="divide-y divide-slate-100">
+                ${activeItems.map(item => `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm sm:text-base font-bold text-slate-900">${escapeHTML(item.name)}</p>
+                      <p class="text-xs text-slate-500">Location: ${escapeHTML(item.location)}</p>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#15803D] font-extrabold text-xs sm:text-sm shrink-0">
+                      ${formatQty(item.qty)} ${escapeHTML(item.unit)}
+                    </span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Exact Plain-Text SMS Preview -->
+            <div class="bg-zinc-900 text-zinc-100 rounded-2xl p-4 border border-zinc-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">SMS Text Preview</span>
+                <span class="text-[11px] text-zinc-400">Plain text</span>
+              </div>
+              <pre class="text-xs sm:text-sm font-mono whitespace-pre-wrap text-emerald-300 leading-relaxed select-text">${escapeHTML(previewText)}</pre>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. TAB 3: MANAGE MASTER DATA (ITEMS, LOCATIONS, SUPPLIERS) & CSV
+    // =========================================================================
+    function switchManageSubtab(subtab) {
+      state.manageSubtab = subtab;
+      ['items', 'locations', 'suppliers'].forEach(st => {
+        const btn = document.getElementById('subtab-' + st);
+        if (!btn) return;
+        if (st === subtab) {
+          btn.className = 'flex-1 lg:flex-initial min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition-all';
+        } else {
+          btn.className = 'flex-1 lg:flex-initial min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+      renderManageView();
+    }
+
+    function updateManageCounts() {
+      const iEl = document.getElementById('count-master-items');
+      const lEl = document.getElementById('count-master-locations');
+      const sEl = document.getElementById('count-master-suppliers');
+      if (iEl) iEl.textContent = String(state.items.length);
+      if (lEl) lEl.textContent = String(state.locations.length);
+      if (sEl) sEl.textContent = String(state.suppliers.length);
+    }
+
+    function renderManageView() {
+      updateManageCounts();
+      const area = document.getElementById('manage-content-area');
+      if (!area) return;
+
+      if (state.manageSubtab === 'items') {
+        const q = state.manageSearchQuery.trim().toLowerCase();
+        const filtered = state.items.filter(it => {
+          if (!q) return true;
+          return `${it.name} ${it.location} ${it.supplier} ${it.unit}`.toLowerCase().includes(q);
+        });
+
+        area.innerHTML = `
+          <div class="max-w-4xl mx-auto space-y-4">
+            <!-- Top Actions Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div class="relative flex-1">
+                <input
+                  type="search"
+                  value="${escapeHTML(state.manageSearchQuery)}"
+                  oninput="state.manageSearchQuery = this.value; renderManageView();"
+                  placeholder="Filter master items by name, location, or supplier..."
+                  class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 focus:bg-white border border-slate-200 focus:border-[#C82333] focus:outline-none text-sm select-text"
+                />
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onclick="openItemFormModal(null)"
+                  class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] hover:bg-red-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
+                >
+                  <span>+ Add Master Item</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Master Items List -->
+            <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-xs overflow-hidden">
+              ${filtered.length === 0 ? `
+                <div class="p-8 text-center text-sm text-slate-500">No items match your filter.</div>
+              ` : filtered.map(item => `
+                <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70">
+                  <div class="min-w-0">
+                    <p class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHTML(item.name)}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1 text-xs">
+                      <span class="px-2 py-0.5 rounded-md bg-zinc-900 text-white font-semibold">${escapeHTML(item.location)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-red-50 text-[#C82333] font-semibold">${escapeHTML(item.supplier)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">${escapeHTML(item.unit)}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onclick="openItemFormModal('${item.id}')"
+                      class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+                    >Edit</button>
+                    <button
+                      type="button"
+                      onclick="confirmDeleteItem('${item.id}')"
+                      class="min-h-[40px] px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-[#C82333]"
+                    >Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Restore Barraco's Default Catalog Footer -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-slate-900">Barraco's Default 60-Item Catalog</p>
+                <p class="text-xs text-slate-500">Reset the master catalog back to the pre-loaded Barraco's Ristorante &amp; Pizzeria stock list.</p>
+              </div>
+              <button
+                type="button"
+                onclick="openConfirmRestoreDefaultsModal()"
+                class="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
+              >Restore Default Catalog</button>
+            </div>
+          </div>
+        `;
+      } else if (state.manageSubtab === 'locations') {
+        area.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Stocking Locations</h2>
+                <p class="text-xs text-slate-500">Walk-in coolers, freezers, prep lines, and dry storage areas.</p>
+              </div>
+              <button
+                type="button"
+                onclick="openEntityFormModal('location', null)"
+                class="min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] hover:bg-red-700 text-white text-xs sm:text-sm font-bold shrink-0"
+              >+ Add Location</button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-xs overflow-hidden">
+              ${state.locations.map(loc => {
+                const count = state.items.filter(i => i.location === loc).length;
+                return `
+                  <div class="p-4 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHTML(loc)}</p>
+                      <p class="text-xs text-slate-500">${count} ${count === 1 ? 'item' : 'items'} stocked here</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onclick="openEntityFormModal('location', '${escapeHTML(loc).replace(/'/g, "\\'")}')"
+                        class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+                      >Rename</button>
+                      <button
+                        type="button"
+                        onclick="handleDeleteEntity('location', '${escapeHTML(loc).replace(/'/g, "\\'")}')"
+                        class="min-h-[40px] px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-[#C82333]"
+                      >Delete</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.manageSubtab === 'suppliers') {
+        area.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Suppliers &amp; Distributors</h2>
+                <p class="text-xs text-slate-500">Vendors grouped on the daily SMS Orders screen.</p>
+              </div>
+              <button
+                type="button"
+                onclick="openEntityFormModal('supplier', null)"
+                class="min-h-[44px] px-4 py-2 rounded-xl bg-[#C82333] hover:bg-red-700 text-white text-xs sm:text-sm font-bold shrink-0"
+              >+ Add Supplier</button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-xs overflow-hidden">
+              ${state.suppliers.map(sup => {
+                const count = state.items.filter(i => i.supplier === sup).length;
+                return `
+                  <div class="p-4 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHTML(sup)}</p>
+                      <p class="text-xs text-slate-500">${count} ${count === 1 ? 'item' : 'items'} supplied</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onclick="openEntityFormModal('supplier', '${escapeHTML(sup).replace(/'/g, "\\'")}')"
+                        class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+                      >Rename</button>
+                      <button
+                        type="button"
+                        onclick="handleDeleteEntity('supplier', '${escapeHTML(sup).replace(/'/g, "\\'")}')"
+                        class="min-h-[40px] px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-[#C82333]"
+                      >Delete</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 9. CRUD MODALS (ITEMS, LOCATIONS, SUPPLIERS, RESET & REASSIGN)
+    // =========================================================================
+    function openModal({ title, bodyHTML, footerHTML }) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      const footerEl = document.getElementById('modal-footer');
+      if (!backdrop || !titleEl || !bodyEl || !footerEl) return;
+
+      titleEl.textContent = title;
+      bodyEl.innerHTML = bodyHTML;
+      footerEl.innerHTML = footerHTML;
+
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    // Start New Count Confirmation Modal
+    function openConfirmResetModal() {
+      const flaggedCount = state.items.filter(i => i.qty > 0).length;
+      openModal({
+        title: 'Start New Daily Count?',
+        bodyHTML: `
+          <p class="text-sm text-slate-700">
+            This will reset all <strong>${flaggedCount}</strong> flagged reorder quantities back to <strong>0</strong> and clear all supplier "Copied / Done" checkmarks for a fresh day.
+          </p>
+          <p class="text-xs text-slate-500">
+            Your master stock items, stocking locations, and suppliers will remain untouched.
+          </p>
+        `,
+        footerHTML: `
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold"
+          >Cancel</button>
+          <button
+            type="button"
+            onclick="executeStartNewCount()"
+            class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] hover:bg-red-700 text-white text-sm font-bold"
+          >Reset All Counts to 0</button>
+        `
       });
     }
 
-    // Boot initial view
-    renderCountView();
+    function executeStartNewCount() {
+      state.items.forEach(item => { item.qty = 0; });
+      state.supplierOrderStatus = {};
+      state.selectedSupplier = null;
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      if (state.activeTab === 'count') renderCountView();
+      if (state.activeTab === 'orders') renderOrdersView();
+      showToast('Started new count — all quantities reset to 0', 'success');
+    }
+
+    // Restore Barraco's Default Catalog Confirmation
+    function openConfirmRestoreDefaultsModal() {
+      openModal({
+        title: "Restore Barraco's Default Catalog?",
+        bodyHTML: `
+          <p class="text-sm text-slate-700">
+            This will replace your current master list with the <strong>60 pre-loaded Barraco's Ristorante &amp; Pizzeria</strong> items, 7 stocking locations, and 6 suppliers.
+          </p>
+        `,
+        footerHTML: `
+          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="executeRestoreDefaults()" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Restore Default Catalog</button>
+        `
+      });
+    }
+
+    function executeRestoreDefaults() {
+      state = createDefaultState();
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      renderManageView();
+      showToast("Restored Barraco's 60-item default catalog", 'success');
+    }
+
+    // Add / Edit Master Item Modal
+    function openItemFormModal(itemId) {
+      const existing = itemId ? state.items.find(i => i.id === itemId) : null;
+      const locOptions = state.locations.map(loc =>
+        `<option value="${escapeHTML(loc)}" ${existing && existing.location === loc ? 'selected' : ''}>${escapeHTML(loc)}</option>`
+      ).join('');
+      const supOptions = state.suppliers.map(sup =>
+        `<option value="${escapeHTML(sup)}" ${existing && existing.supplier === sup ? 'selected' : ''}>${escapeHTML(sup)}</option>`
+      ).join('');
+
+      openModal({
+        title: existing ? 'Edit Master Item' : 'Add Master Item',
+        bodyHTML: `
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Item Name *</label>
+              <input
+                type="text"
+                id="form-item-name"
+                value="${existing ? escapeHTML(existing.name) : ''}"
+                placeholder="e.g., Whole Milk Mozzarella Loaf"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:border-[#C82333] focus:outline-none text-sm font-semibold"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Stocking Location *</label>
+                <select id="form-item-location" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                  ${locOptions}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Supplier *</label>
+                <select id="form-item-supplier" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                  ${supOptions}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Unit of Measure *</label>
+              <input
+                type="text"
+                id="form-item-unit"
+                value="${existing ? escapeHTML(existing.unit) : 'Case'}"
+                placeholder="e.g., Case, Bag (5 lb), Tub, Box, Jug"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:border-[#C82333] focus:outline-none text-sm font-semibold"
+              />
+            </div>
+            <p id="form-item-error" class="hidden text-xs font-bold text-[#C82333]"></p>
+          </div>
+        `,
+        footerHTML: `
+          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="saveItemForm('${existing ? existing.id : ''}')" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Save Item</button>
+        `
+      });
+    }
+
+    function saveItemForm(existingId) {
+      const name = document.getElementById('form-item-name').value.trim();
+      const location = document.getElementById('form-item-location').value.trim();
+      const supplier = document.getElementById('form-item-supplier').value.trim();
+      const unit = document.getElementById('form-item-unit').value.trim() || 'Case';
+      const errEl = document.getElementById('form-item-error');
+
+      if (!name) {
+        errEl.textContent = 'Please enter an item name.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Enforce unique item name case-insensitively (no duplicate items)
+      const duplicate = state.items.find(i =>
+        i.name.toLowerCase() === name.toLowerCase() && i.id !== existingId
+      );
+      if (duplicate) {
+        errEl.textContent = `"${duplicate.name}" already exists in ${duplicate.location}. Duplicate item names are not allowed.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (existingId) {
+        const item = state.items.find(i => i.id === existingId);
+        if (item) {
+          const locationChanged = item.location !== location;
+          item.name = name;
+          item.location = location;
+          item.supplier = supplier;
+          item.unit = unit;
+
+          // If moved to a different location, append cleanly to the end of that location's list
+          if (locationChanged) {
+            state.items = state.items.filter(i => i.id !== existingId);
+            state.items.push(item);
+          }
+        }
+        showToast('Item updated', 'success');
+      } else {
+        // Append new item cleanly to the end of its stocking location's list
+        state.items.push({
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          location,
+          supplier,
+          unit,
+          qty: 0
+        });
+        showToast('Added new item to master list', 'success');
+      }
+
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      renderManageView();
+    }
+
+    function confirmDeleteItem(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      openModal({
+        title: 'Delete Master Item?',
+        bodyHTML: `<p class="text-sm text-slate-700">Remove <strong>${escapeHTML(item.name)}</strong> from your master stock list?</p>`,
+        footerHTML: `
+          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="executeDeleteItem('${item.id}')" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Delete Item</button>
+        `
+      });
+    }
+
+    function executeDeleteItem(itemId) {
+      state.items = state.items.filter(i => i.id !== itemId);
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      renderManageView();
+      showToast('Item deleted', 'warn');
+    }
+
+    // Add / Rename Location or Supplier (with Cascading Rename)
+    function openEntityFormModal(type, existingName) {
+      const isLoc = type === 'location';
+      const label = isLoc ? 'Stocking Location' : 'Supplier';
+
+      openModal({
+        title: existingName ? `Rename ${label}` : `Add ${label}`,
+        bodyHTML: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">${label} Name *</label>
+              <input
+                type="text"
+                id="form-entity-name"
+                value="${existingName ? escapeHTML(existingName) : ''}"
+                placeholder="${isLoc ? 'e.g., Main Cooler' : 'e.g., Greco & Sons'}"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:border-[#C82333] focus:outline-none text-sm font-semibold"
+              />
+            </div>
+            ${existingName ? `<p class="text-xs text-slate-500">All items assigned to <strong>${escapeHTML(existingName)}</strong> will automatically update to the new name.</p>` : ''}
+            <p id="form-entity-error" class="hidden text-xs font-bold text-[#C82333]"></p>
+          </div>
+        `,
+        footerHTML: `
+          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="saveEntityForm('${type}', '${existingName ? escapeHTML(existingName).replace(/'/g, "\\'") : ''}')" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Save</button>
+        `
+      });
+    }
+
+    function saveEntityForm(type, existingName) {
+      const newName = document.getElementById('form-entity-name').value.trim();
+      const errEl = document.getElementById('form-entity-error');
+      const isLoc = type === 'location';
+      const list = isLoc ? state.locations : state.suppliers;
+
+      if (!newName) {
+        errEl.textContent = 'Please enter a name.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const duplicate = list.find(entry =>
+        entry.toLowerCase() === newName.toLowerCase() && entry !== existingName
+      );
+      if (duplicate) {
+        errEl.textContent = `"${duplicate}" already exists.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (existingName) {
+        const idx = list.indexOf(existingName);
+        if (idx !== -1) list[idx] = newName;
+
+        // Cascading update across all items
+        state.items.forEach(item => {
+          if (isLoc && item.location === existingName) item.location = newName;
+          if (!isLoc && item.supplier === existingName) item.supplier = newName;
+        });
+
+        if (isLoc && state.selectedLocation === existingName) {
+          state.selectedLocation = newName;
+        }
+        if (!isLoc && state.selectedSupplier === existingName) {
+          state.selectedSupplier = newName;
+        }
+        if (!isLoc && state.supplierOrderStatus[existingName]) {
+          state.supplierOrderStatus[newName] = state.supplierOrderStatus[existingName];
+          delete state.supplierOrderStatus[existingName];
+        }
+        showToast(`Renamed to ${newName}`, 'success');
+      } else {
+        list.push(newName);
+        showToast(`Added ${newName}`, 'success');
+      }
+
+      saveState();
+      closeModal();
+      renderManageView();
+    }
+
+    // Delete Location or Supplier (with 1-Click Reassignment if items exist)
+    function handleDeleteEntity(type, name) {
+      const isLoc = type === 'location';
+      const list = isLoc ? state.locations : state.suppliers;
+      if (list.length <= 1) {
+        showToast(`You must keep at least one ${type}.`, 'error');
+        return;
+      }
+
+      const assignedItems = state.items.filter(i => (isLoc ? i.location : i.supplier) === name);
+      if (assignedItems.length === 0) {
+        if (isLoc) {
+          state.locations = state.locations.filter(l => l !== name);
+          if (state.selectedLocation === name) state.selectedLocation = state.locations[0];
+        } else {
+          state.suppliers = state.suppliers.filter(s => s !== name);
+          delete state.supplierOrderStatus[name];
+        }
+        saveState();
+        renderManageView();
+        showToast(`Deleted ${name}`, 'warn');
+        return;
+      }
+
+      const otherOptions = list
+        .filter(entry => entry !== name)
+        .map(entry => `<option value="${escapeHTML(entry)}">${escapeHTML(entry)}</option>`)
+        .join('');
+
+      openModal({
+        title: `Reassign & Delete ${isLoc ? 'Location' : 'Supplier'}`,
+        bodyHTML: `
+          <p class="text-sm text-slate-700">
+            <strong>${escapeHTML(name)}</strong> currently has <strong>${assignedItems.length}</strong> ${assignedItems.length === 1 ? 'item' : 'items'} assigned. Choose where to move those items before deleting:
+          </p>
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Reassign Items To</label>
+            <select id="reassign-target-select" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+              ${otherOptions}
+            </select>
+          </div>
+        `,
+        footerHTML: `
+          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="executeReassignAndDelete('${type}', '${escapeHTML(name).replace(/'/g, "\\'")}')" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Reassign &amp; Delete</button>
+        `
+      });
+    }
+
+    function executeReassignAndDelete(type, oldName) {
+      const target = document.getElementById('reassign-target-select').value;
+      const isLoc = type === 'location';
+
+      state.items.forEach(item => {
+        if (isLoc && item.location === oldName) item.location = target;
+        if (!isLoc && item.supplier === oldName) item.supplier = target;
+      });
+
+      if (isLoc) {
+        state.locations = state.locations.filter(l => l !== oldName);
+        if (state.selectedLocation === oldName) state.selectedLocation = target;
+      } else {
+        state.suppliers = state.suppliers.filter(s => s !== oldName);
+        delete state.supplierOrderStatus[oldName];
+      }
+
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      renderManageView();
+      showToast(`Moved items to ${target} & deleted ${oldName}`, 'success');
+    }
+
+    // =========================================================================
+    // 10. CSV EXPORT & RFC-4180 BULK CSV UPLOAD (OVERWRITE WITH CONFIRMATION)
+    // =========================================================================
+    function escapeCSVField(val) {
+      const str = String(val ?? '');
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function exportMasterCSV() {
+      const header = 'Item Name,Stocking Location,Supplier,Unit';
+      // Group by stocking location order so re-importing preserves custom shelf-to-sheet order
+      const orderedExportItems = [];
+      const seenIds = new Set();
+      state.locations.forEach(loc => {
+        state.items.forEach(item => {
+          if (item.location === loc && !seenIds.has(item.id)) {
+            orderedExportItems.push(item);
+            seenIds.add(item.id);
+          }
+        });
+      });
+      state.items.forEach(item => {
+        if (!seenIds.has(item.id)) orderedExportItems.push(item);
+      });
+
+      const rows = orderedExportItems.map(item =>
+        [
+          escapeCSVField(item.name),
+          escapeCSVField(item.location),
+          escapeCSVField(item.supplier),
+          escapeCSVField(item.unit)
+        ].join(',')
+      );
+      const csvContent = '\uFEFF' + [header, ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'barracos-stock-master.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showToast(`Exported ${state.items.length} items to barracos-stock-master.csv`, 'success');
+    }
+
+    function parseRFC4180CSV(rawText) {
+      // Strip UTF-8 BOM if present
+      const text = rawText.replace(/^\uFEFF/, '');
+      const rows = [];
+      let currentRow = [];
+      let currentField = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            currentField += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            currentField += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            currentRow.push(currentField.trim());
+            currentField = '';
+          } else if (ch === '\r' && next === '\n') {
+            currentRow.push(currentField.trim());
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            currentRow.push(currentField.trim());
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = '';
+          } else {
+            currentField += ch;
+          }
+        }
+      }
+
+      if (currentField.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentField.trim());
+        rows.push(currentRow);
+      }
+
+      return rows.filter(r => r.some(cell => cell.length > 0));
+    }
+
+    let pendingCSVImportData = null;
+
+    function handleCSVFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = ''; // Allow re-selecting the same file later
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const rows = parseRFC4180CSV(String(e.target.result || ''));
+          if (rows.length === 0) {
+            showToast('CSV file is empty.', 'error');
+            return;
+          }
+
+          // Detect optional header row
+          let startIdx = 0;
+          const firstRowLower = rows[0].map(c => c.toLowerCase());
+          if (firstRowLower[0].includes('item') && firstRowLower[1].includes('location')) {
+            startIdx = 1;
+          }
+
+          const locCanonical = new Map();
+          const supCanonical = new Map();
+          const itemSeen = new Set();
+          const parsedItems = [];
+
+          for (let r = startIdx; r < rows.length; r++) {
+            const cols = rows[r];
+            const rawName = (cols[0] || '').trim();
+            const rawLoc = (cols[1] || 'Dry Storage').trim();
+            const rawSup = (cols[2] || 'Sysco Chicago').trim();
+            const rawUnit = (cols[3] || 'Case').trim();
+
+            if (!rawName) continue;
+
+            // Case-insensitive normalization & deduplication
+            const nameKey = rawName.toLowerCase();
+            if (itemSeen.has(nameKey)) continue;
+            itemSeen.add(nameKey);
+
+            const locKey = rawLoc.toLowerCase();
+            if (!locCanonical.has(locKey)) locCanonical.set(locKey, rawLoc);
+            const cleanLoc = locCanonical.get(locKey);
+
+            const supKey = rawSup.toLowerCase();
+            if (!supCanonical.has(supKey)) supCanonical.set(supKey, rawSup);
+            const cleanSup = supCanonical.get(supKey);
+
+            parsedItems.push({
+              id: 'item_' + (parsedItems.length + 1) + '_' + Math.random().toString(36).slice(2, 6),
+              name: rawName,
+              location: cleanLoc,
+              supplier: cleanSup,
+              unit: rawUnit || 'Case',
+              qty: 0
+            });
+          }
+
+          if (parsedItems.length === 0) {
+            showToast('No valid item rows found in CSV.', 'error');
+            return;
+          }
+
+          pendingCSVImportData = {
+            items: parsedItems,
+            locations: Array.from(locCanonical.values()),
+            suppliers: Array.from(supCanonical.values())
+          };
+
+          openModal({
+            title: 'Overwrite Master List with CSV?',
+            bodyHTML: `
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold">
+                Warning: Uploading this CSV will completely overwrite your current master list and reset daily reorder quantities to 0.
+              </div>
+              <div class="text-xs sm:text-sm text-slate-700 space-y-1">
+                <p><strong>Parsed from CSV:</strong></p>
+                <ul class="list-disc pl-5 space-y-0.5">
+                  <li><strong>${pendingCSVImportData.items.length}</strong> unique stock items</li>
+                  <li><strong>${pendingCSVImportData.locations.length}</strong> stocking locations</li>
+                  <li><strong>${pendingCSVImportData.suppliers.length}</strong> suppliers</li>
+                </ul>
+              </div>
+            `,
+            footerHTML: `
+              <button type="button" onclick="pendingCSVImportData = null; closeModal();" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+              <button type="button" onclick="confirmApplyCSVUpload()" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Overwrite &amp; Import</button>
+            `
+          });
+        } catch (err) {
+          showToast('Could not parse CSV file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmApplyCSVUpload() {
+      if (!pendingCSVImportData) return;
+      state.items = pendingCSVImportData.items;
+      state.locations = pendingCSVImportData.locations;
+      state.suppliers = pendingCSVImportData.suppliers;
+      state.selectedLocation = state.locations[0] || '';
+      state.selectedSupplier = null;
+      state.supplierOrderStatus = {};
+      pendingCSVImportData = null;
+
+      saveState();
+      closeModal();
+      updateOrdersBadge();
+      renderManageView();
+      showToast(`Imported ${state.items.length} items from CSV`, 'success');
+    }
+
+    // =========================================================================
+    // 11. PROTOCOL-GUARDED PWA MANIFEST & SERVICE WORKER (GITHUB PAGES READY)
+    // =========================================================================
+    function initPWA() {
+      try {
+        const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (!isHttp) return;
+
+        // Dynamic Web App Manifest via Blob
+        const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230B0B0C'/%3E%3Ctext x='256' y='336' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='310' fill='%23C82333'%3EB%3C/text%3E%3Crect x='104' y='384' width='304' height='36' rx='18' fill='%2315803D'/%3E%3C/svg%3E";
+        const manifestObj = {
+          name: "Barraco's Daily Kitchen Purchasing",
+          short_name: "Barraco's Prep",
+          description: "Daily kitchen inventory count and supplier SMS purchasing list for Barraco's Ristorante, Pizzeria and Catering.",
+          start_url: window.location.pathname || './',
+          display: 'standalone',
+          background_color: '#0B0B0C',
+          theme_color: '#0B0B0C',
+          icons: [
+            { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestURL;
+        document.head.appendChild(manifestLink);
+
+        // Register Offline-Capable Service Worker on http/https origins
+        if ('serviceWorker' in navigator) {
+          const swCode = `
+            const CACHE_NAME = 'barracos-prep-cache-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                fetch(event.request)
+                  .then((response) => {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    return response;
+                  })
+                  .catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swURL = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swURL).catch(() => {});
+        }
+      } catch (e) {
+        // Silently ignore in sandboxed iframes
+      }
+    }
+
+    // =========================================================================
+    // 12. INITIALIZE ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateOrdersBadge();
+      switchTab('count');
+      initPWA();
+    });
   </script>
 </body>
 </html>
