@@ -384,7 +384,7 @@
             </button>
           </div>
 
-          <!-- CSV Backup & Restore Buttons -->
+          <!-- Export & Import Items Buttons -->
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -394,7 +394,7 @@
               <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              <span>Export CSV Backup</span>
+              <span>Export Items</span>
             </button>
 
             <label
@@ -404,7 +404,7 @@
               <svg class="w-4 h-4 text-[#C82333] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
               </svg>
-              <span>Bulk Upload CSV</span>
+              <span>Import Items</span>
             </label>
             <input
               type="file"
@@ -678,7 +678,7 @@
           name: String(it.name || '').trim(),
           location: String(it.location || state.locations[0] || 'Dry Storage').trim(),
           supplier: String(it.supplier || state.suppliers[0] || 'Sysco Chicago').trim(),
-          unit: String(it.unit || 'Case').trim(),
+          unit: it.unit !== undefined && it.unit !== null ? String(it.unit).trim() : '',
           qty: sanitizeQty(it.qty)
         }));
         state.supplierOrderStatus = parsed.supplierOrderStatus && typeof parsed.supplierOrderStatus === 'object'
@@ -1075,9 +1075,11 @@
                 <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">${escapeHTML(item.name)}</h3>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                  ${escapeHTML(item.unit)}
-                </span>
+                ${item.unit ? `
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    ${escapeHTML(item.unit)}
+                  </span>
+                ` : ''}
                 <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-[#C82333] border border-red-100">
                   ${escapeHTML(item.supplier)}
                 </span>
@@ -1344,9 +1346,12 @@
     }
 
     function formatSupplierClipboardText(supplierName, items) {
-      // Simple list format requested: "2 Case - Whole Milk Mozzarella Loaf"
+      // Simple list format: "2 Case - Whole Milk Mozzarella Loaf" or "2 - Whole Milk Mozzarella Loaf" when unit is blank
       return items
-        .map(it => `${formatQty(it.qty)} ${it.unit} - ${it.name}`)
+        .map(it => {
+          const unitPart = it.unit ? ` ${it.unit}` : '';
+          return `${formatQty(it.qty)}${unitPart} - ${it.name}`;
+        })
         .join('\n');
     }
 
@@ -1595,7 +1600,7 @@
                       <p class="text-xs text-slate-500">Location: ${escapeHTML(item.location)}</p>
                     </div>
                     <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#15803D] font-extrabold text-xs sm:text-sm shrink-0">
-                      ${formatQty(item.qty)} ${escapeHTML(item.unit)}
+                      ${formatQty(item.qty)}${item.unit ? ' ' + escapeHTML(item.unit) : ''}
                     </span>
                   </div>
                 `).join('')}
@@ -1688,7 +1693,7 @@
                     <div class="flex flex-wrap items-center gap-1.5 mt-1 text-xs">
                       <span class="px-2 py-0.5 rounded-md bg-zinc-900 text-white font-semibold">${escapeHTML(item.location)}</span>
                       <span class="px-2 py-0.5 rounded-md bg-red-50 text-[#C82333] font-semibold">${escapeHTML(item.supplier)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">${escapeHTML(item.unit)}</span>
+                      ${item.unit ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">${escapeHTML(item.unit)}</span>` : ''}
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
@@ -1899,21 +1904,38 @@
     }
 
     // Add / Edit Master Item Modal
+    let activeEditingItemId = null;
+
     function openItemFormModal(itemId) {
-      const existing = itemId ? state.items.find(i => i.id === itemId) : null;
-      const locOptions = state.locations.map(loc =>
+      activeEditingItemId = itemId || null;
+      const existing = activeEditingItemId ? state.items.find(i => i.id === activeEditingItemId) : null;
+
+      if (activeEditingItemId && !existing) {
+        activeEditingItemId = null;
+        showToast('Could not find item to edit.', 'error');
+        return;
+      }
+
+      const locList = existing && existing.location && !state.locations.includes(existing.location)
+        ? [existing.location, ...state.locations]
+        : state.locations;
+      const supList = existing && existing.supplier && !state.suppliers.includes(existing.supplier)
+        ? [existing.supplier, ...state.suppliers]
+        : state.suppliers;
+
+      const locOptions = locList.map(loc =>
         `<option value="${escapeHTML(loc)}" ${existing && existing.location === loc ? 'selected' : ''}>${escapeHTML(loc)}</option>`
       ).join('');
-      const supOptions = state.suppliers.map(sup =>
+      const supOptions = supList.map(sup =>
         `<option value="${escapeHTML(sup)}" ${existing && existing.supplier === sup ? 'selected' : ''}>${escapeHTML(sup)}</option>`
       ).join('');
 
       openModal({
         title: existing ? 'Edit Master Item' : 'Add Master Item',
         bodyHTML: `
-          <div class="space-y-3.5">
+          <form id="item-editor-form" onsubmit="event.preventDefault(); saveItemForm();" class="space-y-3.5">
             <div>
-              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Item Name *</label>
+              <label for="form-item-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Item Name *</label>
               <input
                 type="text"
                 id="form-item-name"
@@ -1925,13 +1947,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Stocking Location *</label>
+                <label for="form-item-location" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Stocking Location *</label>
                 <select id="form-item-location" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
                   ${locOptions}
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Supplier *</label>
+                <label for="form-item-supplier" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Supplier *</label>
                 <select id="form-item-supplier" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
                   ${supOptions}
                 </select>
@@ -1939,31 +1961,39 @@
             </div>
 
             <div>
-              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Unit of Measure *</label>
+              <label for="form-item-unit" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Unit of Measure <span class="font-normal text-slate-400">(Optional)</span></label>
               <input
                 type="text"
                 id="form-item-unit"
-                value="${existing ? escapeHTML(existing.unit) : 'Case'}"
-                placeholder="e.g., Case, Bag (5 lb), Tub, Box, Jug"
+                value="${existing ? escapeHTML(existing.unit ?? '') : 'Case'}"
+                placeholder="Leave blank or enter e.g., Case, Bag (5 lb), Tub"
                 class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:border-[#C82333] focus:outline-none text-sm font-semibold"
               />
             </div>
             <p id="form-item-error" class="hidden text-xs font-bold text-[#C82333]"></p>
-          </div>
+          </form>
         `,
         footerHTML: `
-          <button type="button" onclick="closeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
-          <button type="button" onclick="saveItemForm('${existing ? existing.id : ''}')" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Save Item</button>
+          <button type="button" onclick="activeEditingItemId = null; closeModal();" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="button" onclick="saveItemForm()" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#C82333] text-white text-sm font-bold">Save Item</button>
         `
       });
     }
 
-    function saveItemForm(existingId) {
-      const name = document.getElementById('form-item-name').value.trim();
-      const location = document.getElementById('form-item-location').value.trim();
-      const supplier = document.getElementById('form-item-supplier').value.trim();
-      const unit = document.getElementById('form-item-unit').value.trim() || 'Case';
+    function saveItemForm() {
+      const existingId = activeEditingItemId;
+      const nameEl = document.getElementById('form-item-name');
+      const locEl = document.getElementById('form-item-location');
+      const supEl = document.getElementById('form-item-supplier');
+      const unitEl = document.getElementById('form-item-unit');
       const errEl = document.getElementById('form-item-error');
+
+      if (!nameEl || !locEl || !supEl || !unitEl || !errEl) return;
+
+      const name = nameEl.value.trim();
+      const location = locEl.value.trim();
+      const supplier = supEl.value.trim();
+      const unit = unitEl.value.trim();
 
       if (!name) {
         errEl.textContent = 'Please enter an item name.';
@@ -1982,20 +2012,42 @@
       }
 
       if (existingId) {
-        const item = state.items.find(i => i.id === existingId);
-        if (item) {
-          const locationChanged = item.location !== location;
-          item.name = name;
-          item.location = location;
-          item.supplier = supplier;
-          item.unit = unit;
+        const itemIndex = state.items.findIndex(i => i.id === existingId);
+        if (itemIndex === -1) {
+          activeEditingItemId = null;
+          closeModal();
+          showToast('Item could not be found to save.', 'error');
+          return;
+        }
 
-          // If moved to a different location, append cleanly to the end of that location's list
-          if (locationChanged) {
-            state.items = state.items.filter(i => i.id !== existingId);
-            state.items.push(item);
+        const existingItem = state.items[itemIndex];
+        const locationChanged = existingItem.location !== location;
+        const supplierChanged = existingItem.supplier !== supplier;
+        const oldSupplier = existingItem.supplier;
+
+        const updatedItem = {
+          ...existingItem,
+          name,
+          location,
+          supplier,
+          unit
+        };
+
+        // If moved to a different location, append cleanly to the end of that location's list
+        if (locationChanged) {
+          state.items.splice(itemIndex, 1);
+          state.items.push(updatedItem);
+        } else {
+          state.items[itemIndex] = updatedItem;
+        }
+
+        if (supplierChanged && updatedItem.qty > 0) {
+          const oldStillHasItems = state.items.some(i => i.supplier === oldSupplier && i.qty > 0);
+          if (!oldStillHasItems) {
+            delete state.supplierOrderStatus[oldSupplier];
           }
         }
+
         showToast('Item updated', 'success');
       } else {
         // Append new item cleanly to the end of its stocking location's list
@@ -2010,10 +2062,13 @@
         showToast('Added new item to master list', 'success');
       }
 
+      activeEditingItemId = null;
       saveState();
       closeModal();
       updateOrdersBadge();
       renderManageView();
+      if (state.activeTab === 'count') renderCountView();
+      if (state.activeTab === 'orders') renderOrdersView();
     }
 
     function confirmDeleteItem(itemId) {
@@ -2329,7 +2384,7 @@
             const rawName = (cols[0] || '').trim();
             const rawLoc = (cols[1] || 'Dry Storage').trim();
             const rawSup = (cols[2] || 'Sysco Chicago').trim();
-            const rawUnit = (cols[3] || 'Case').trim();
+            const rawUnit = (cols[3] ?? '').trim();
 
             if (!rawName) continue;
 
@@ -2351,7 +2406,7 @@
               name: rawName,
               location: cleanLoc,
               supplier: cleanSup,
-              unit: rawUnit || 'Case',
+              unit: rawUnit,
               qty: 0
             });
           }
@@ -2368,13 +2423,13 @@
           };
 
           openModal({
-            title: 'Overwrite Master List with CSV?',
+            title: 'Overwrite Master List with Imported Items?',
             bodyHTML: `
               <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold">
-                Warning: Uploading this CSV will completely overwrite your current master list and reset daily reorder quantities to 0.
+                Warning: Importing this file will completely overwrite your current master list and reset daily reorder quantities to 0.
               </div>
               <div class="text-xs sm:text-sm text-slate-700 space-y-1">
-                <p><strong>Parsed from CSV:</strong></p>
+                <p><strong>Parsed from file:</strong></p>
                 <ul class="list-disc pl-5 space-y-0.5">
                   <li><strong>${pendingCSVImportData.items.length}</strong> unique stock items</li>
                   <li><strong>${pendingCSVImportData.locations.length}</strong> stocking locations</li>
@@ -2408,7 +2463,7 @@
       closeModal();
       updateOrdersBadge();
       renderManageView();
-      showToast(`Imported ${state.items.length} items from CSV`, 'success');
+      showToast(`Imported ${state.items.length} items`, 'success');
     }
 
     // =========================================================================
