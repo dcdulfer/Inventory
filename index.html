@@ -1826,14 +1826,22 @@
       state.supplierOrderStatus = {};
       state.selectedSupplier = null;
       state.selectedLocation = state.locations[0] || '';
+      state.showFlaggedOnly = false;
+      state.searchQuery = '';
+      const searchInput = document.getElementById('count-search-input');
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (searchInput) searchInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
       saveState();
       closeModal();
-      updateOrdersBadge();
-      if (state.activeTab === 'count') renderCountView();
-      if (state.activeTab === 'orders') renderOrdersView();
+      switchTab('count');
       const navList = document.getElementById('locations-nav-list');
       if (navList) {
         navList.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+      }
+      const itemsContainer = document.getElementById('count-items-container');
+      if (itemsContainer) {
+        itemsContainer.scrollTo({ top: 0, behavior: 'smooth' });
       }
       showToast('Started new count — all quantities reset to 0', 'success');
     }
